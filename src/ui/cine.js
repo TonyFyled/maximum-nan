@@ -41,7 +41,7 @@ export function createCine(ui) {
   }
 
   function bars(c) { if (Z.lb <= 0) return; const h = ui.lbH * E.out(Z.lb); c.fillStyle = INK; c.fillRect(-2, -2, ui.VW + 4, h + 2); c.fillRect(-2, 1080 - h, ui.VW + 4, h + 4); c.fillStyle = PINK; c.fillRect(0, h, ui.VW, 5); c.fillRect(0, 1080 - h - 5, ui.VW, 5); }
-  function skipHint(c, t) { if (t < 0.7) return; const s = ui.touch ? 'TAP: SKIP' : ui.app.gamepad ? 'A: SKIP' : 'SPACE: SKIP'; T(c, s, ui.VW - 36, ui.portrait ? ui.lbH - 32 : ui.lbH / 2, ST.labCr, 24, 1, { a: 0.55 + 0.2 * Math.sin(ui.t * 3) }); }
+  function skipHint(c, t) { if (t < 0.7 || ui.app.trailer) return; const s = ui.touch ? 'TAP: SKIP' : ui.app.gamepad ? 'A: SKIP' : 'SPACE: SKIP'; T(c, s, ui.VW - 36, ui.portrait ? ui.lbH - 32 : ui.lbH / 2, ST.labCr, 24, 1, { a: 0.55 + 0.2 * Math.sin(ui.t * 3) }); }
   function intro(c, G) {
     const t = G.modeT, L = ui.portrait ? 28 : 84, y = ui.lbH + (ui.portrait ? 70 : 96), str = 'TUESDAY, 3:02 PM', n = clamp(Math.floor((t - 0.5) * 15), 0, str.length), sz = ui.portrait ? 46 : 78, a = 1 - seg(t, 6.3, 6.8); if (n > 0 && a > 0) { const w = T(c, str.slice(0, n), L, y, ST.cream, sz, 0, { a }); if (Math.floor(t * 3) % 2 === 0 || n < str.length) { c.globalAlpha = a; c.fillStyle = YEL; c.fillRect(L + w + 10, y - sz * 0.38, sz * 0.36, sz * 0.76); c.globalAlpha = 1; } }
     const s2 = '14 ACACIA AVENUE, SURREY', n2 = clamp(Math.floor((t - 1.8) * 22), 0, s2.length); if (n2 > 0) T(c, s2.slice(0, n2), L, y + sz * 0.82, ST.labP, sz * 0.4, 0, { a });
