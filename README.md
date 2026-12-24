@@ -10,6 +10,8 @@ Every time a boss goes down, Nan grows and the world shrinks around her. She sta
 
 **[Play it](https://maximum-nan.vercel.app)** · or download [`play/maximum-nan.html`](play/maximum-nan.html) and double-click it
 
+**[Watch the trailer](media/maximum-nan-trailer-2k.mp4)** · 99 seconds, 2K, 60fps, with sound (89 MB)
+
 | | | |
 |---|---|---|
 | ![Nan versus Gnomezilla](media/gnomezilla.jpg) | ![Central London](media/london.jpg) | ![The Moon](media/moon.jpg) |
@@ -41,7 +43,7 @@ Weapons fire on their own. Your job is to steer, boost through the crowd and pic
 
 ## How it's made
 
-The whole game is one 3 MB HTML file that works offline. It uses no image, model or music files. The characters, stages, explosions, soundtrack and sound effects are all generated in code. The only audio files are the voice lines, which come from an open-licence text-to-speech model ([details](assets/voice/README.md)). The pictures in `media` are for this page.
+The whole game is one 3 MB HTML file that works offline. It uses no image, model or music files. The characters, stages, explosions, soundtrack and sound effects are all generated in code. The only audio files are the voice lines, which come from an open-licence text-to-speech model ([details](assets/voice/README.md)). The pictures and video in `media` are for this page.
 
 | Folder | What it does |
 |---|---|
