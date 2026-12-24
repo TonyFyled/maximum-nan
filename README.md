@@ -63,7 +63,7 @@ npm run build    # writes dist/index.html
 npm test
 ```
 
-To rebuild the trailer you need ffmpeg, Playwright and a few hours:
+To rebuild the trailer you need ffmpeg, Playwright and an hour or two:
 
 ```sh
 node tools/trailer.mjs                                          # every shot at 4K60
