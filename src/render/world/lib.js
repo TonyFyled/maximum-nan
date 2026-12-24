@@ -84,9 +84,9 @@ export function skyMesh(frag, uniforms) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), m); mesh.frustumCulled = false; mesh.renderOrder = 1000; return mesh;
 }
 /** Free-form world shader (bent, with vP local pos, vUv, fog available as FOGF). opts: {vert: 'body that may modify p', vdecl, additive} */
-export function fxMat(frag, uniforms, { vdecl = '', vert = '', additive = true, side = THREE.DoubleSide, transparent = true, depthWrite = false, bent = true } = {}) {
+export function fxMat(frag, uniforms, { vdecl = '', vert = '', additive = true, side = THREE.DoubleSide, transparent = true, depthWrite = false, bent = true, head = '' } = {}) {
   return new THREE.ShaderMaterial({ uniforms: uni(uniforms), side, transparent, depthWrite, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    vertexShader: `${BEND_GLSL} uniform float uTime; varying vec3 vW, vL, vN; varying vec2 vUv; ${vdecl} void main(){ vec3 p = position; vUv = uv; vN = normal; vec4 cc = vec4(0.); ${vert} vL = p;
+    vertexShader: `${BEND_GLSL} uniform float uTime; varying vec3 vW, vL, vN; varying vec2 vUv; ${vdecl} ${head} void main(){ vec3 p = position; vUv = uv; vN = normal; vec4 cc = vec4(0.); ${vert} vL = p;
       #ifdef USE_INSTANCING
         vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.); vN = mat3(instanceMatrix) * vN;
       #else
