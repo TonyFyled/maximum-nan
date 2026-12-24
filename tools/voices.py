@@ -82,7 +82,7 @@ FINAL = dict.fromkeys('tdkpbɡ', 2.6) | dict.fromkeys('nmŋlɹ', 4.2)      # nat
 class Take:
     """One directed performance. segs = [(phonemes, opts)]; opts:
        gap: silence after, s    len: duration factor    st: semitones, or (from, to) glide, or list of breakpoints
-       rng: F0 range factor     en: energy offset (log units; + = louder, more pressed)
+       rng: F0 range factor     en: energy offset (log units; + = louder, more pressed)    on: length factor for the first phone
     cast: v (prosody voice or blend), timbre (vocoder voice), size (formant ratio, <1 = bigger body), hz (median F0 after sizing),
        rng, len, trem (Hz, cents), fit (total speech seconds; stretches phones, never the gaps), jit (cents)."""
     def __init__(self, eng, segs, cast, seed):
@@ -101,8 +101,8 @@ class Take:
         vowel = np.array([ch in VOWELS for ch in chars])
         for si, (_, o) in enumerate(segs):
             ph = np.flatnonzero((own == si) & ~pz); last = ph[-1]
-            d[last] = min(d[last], 9 if vowel[last] else FINAL.get(chars[last], 3.5))     # Kokoro hides the trailing silence in the last phone
-            k = o.get('len', 1) * cast.get('len', 1); d[ph] *= np.where(vowel[ph], k, k ** .5)
+            d[last] = min(d[last], 6.5 if vowel[last] else FINAL.get(chars[last], 3.5))     # Kokoro hides the trailing silence in the last phone
+            k = o.get('len', 1) * cast.get('len', 1); d[ph] *= np.where(vowel[ph], k, k ** .5); d[ph[0]] *= o.get('on', 1)
         gaps = [o.get('gap', .12) if si < len(segs) - 1 else 0 for si, (_, o) in enumerate(segs)]
         phon = ~pz
         if cast.get('fit'): d[phon] *= max(.3, (cast['fit'] - sum(gaps)) / (d[phon].sum() * FRAME / KSR))
@@ -136,13 +136,18 @@ class Take:
         en += cast.get('en', 0)
         # silence really is silence: Kokoro likes to mumble a stray "s" before and an "uh" after short lines
         quiet = fz.copy()
-        for k in np.flatnonzero(np.diff(fz.astype(int)) == 1): quiet[k + 1:k + 1 + cast.get('rel', 3)] = False
+        soft = lambda ch: ch in VOWELS or ch in 'nmŋlɹ'                # these just stop; stops and fricatives need a release
+        fc = np.repeat(np.arange(len(chars)), di * 2)
+        for k in np.flatnonzero(np.diff(fz.astype(int)) == 1):
+            sf = soft(chars[fc[k]]); quiet[k + 1:k + 1 + (0 if sf else 3)] = False
+            if sf: en[max(0, k - 3):k + 1] -= np.linspace(0, 2.5, k + 1 - max(0, k - 3))
+        for k in np.flatnonzero(np.diff(fz.astype(int)) == -1): quiet[max(0, k - 1):k + 1] = False; en[max(0, k - 1):k + 1] = np.minimum(en[max(0, k - 1):k + 1], 1)
         f[quiet] = 0; en[quiet] = -9
         self.f0, self.en, self.size = f, en, size
         self.t0, self.t1 = edge[1] * FRAME / KSR / size, edge[np.flatnonzero(phon)[-1] + 1] * FRAME / KSR / size
         self.segt = [(edge[np.flatnonzero((own == si) & phon)[0]] * FRAME / KSR / size - self.t0,
                       edge[np.flatnonzero((own == si) & phon)[-1] + 1] * FRAME / KSR / size - self.t0) for si in range(len(segs))]
-        self.dur = self.t1 - self.t0
+        self.dur = self.t1 - self.t0; self.soft = [soft(chars[np.flatnonzero((own == si) & phon)[-1]]) for si in range(len(segs))]
 
     def render(self, st=0.0, whisper=False, timbre=None, en=0.0):
         """One pass through the vocoder, at 44.1 kHz, starting 20 ms before the first phoneme."""
@@ -152,9 +157,12 @@ class Take:
         r = Fraction(SR / (KSR * self.size)).limit_denominator(500)
         x = ss.resample_poly(x, r.numerator, r.denominator)
         i = int((self.t0 - .02) * SR); x = x[max(0, i):int((self.t1 + .16) * SR)]
-        n = len(x); rel = int((self.dur + .02 + self.c.get('hold', .07)) * SR)
-        g = np.ones(n); w = int(.05 * SR)
-        if rel < n: g[rel:] = 0; g[max(0, rel - w):rel] = np.cos(np.linspace(0, np.pi / 2, rel - max(0, rel - w))) ** 2
+        n = len(x)
+        g = np.ones(n); w = int(.05 * SR); nxt = [a for a, _ in self.segt[1:]] + [9e9]
+        for (_, b), sf, a in zip(self.segt, self.soft, nxt):          # close the mic between phrases as well as at the end
+            if a - b < .07: continue
+            rel = int((b + .02 + (.012 if sf else .07)) * SR); q = max(0, rel - w)
+            if rel < n: g[q:rel] *= np.cos(np.linspace(0, np.pi / 2, rel - q)) ** 2; g[rel:max(rel, int(min(n, (a - .012) * SR)))] = 0
         g[:int(.012 * SR)] *= np.linspace(0, 1, int(.012 * SR)) ** 2
         return x * g
 
@@ -272,7 +280,7 @@ def ch_ann(T, o):
 def ch_gnome(T, o):
     """Gnomezilla: a forty-foot terracotta throat."""
     x = T.render(); n = len(x); g = mix(x, match(delay(T.render(-.5, timbre='bm_lewis'), 9), x, -4))
-    g = rasp(rasp(g, T, .72, .30, seed=2), T, .35, 0, 3); h = match(hp(T.render(whisper=True), 900), g, -13); g = mix(g, h)
+    g = rasp(rasp(g, T, .5, .18, seed=2), T, .22, 0, 3); h = match(hp(T.render(whisper=True), 900), g, -13); g = mix(g, h)
     g = eq(hp(g, 48), ('ls', 170, 5), ('pk', 700, 2, 1), ('pk', 2500, 5, .8), ('hs', 5000, 4)); g = comp(g, -22, 6); g = mix(g * .45, match(sat(g, 5, .35), g) * .6)
     pot = modal(hp(g, 500), [1130, 1790, 2460, 3170, 4350], [.09, .07, .06, .05, .04], [1, .9, .8, .7, .5]); g = mix(g, match(pot, g, -11))
     s = lp(np.sign(np.sin(T.phase(n, .5))), 120, 2) * lp(env(x, .01, .08), 20); g = mix(g, match(s, g, -10))
@@ -284,7 +292,7 @@ def ch_bell(T, o):
     x = mix(x * .65, match(sat(x, 2.6, .1), x) * .4); p = fit(x, len(x) + int(.8 * SR)); f = 164.8        # E3, as the real one
     c = ss.lfilter(np.r_[np.zeros(int(SR / f)), .62], np.r_[1, np.zeros(int(SR / f) - 1), -.80], p)        # feedback comb: talking down a bronze pipe
     b = modal(p, [f * k for k in (.5, 1, 1.19, 1.5, 2, 2.52, 2.98, 4.1, 5.43)], [1.6, 1.4, 1.1, .9, .8, .6, .5, .35, .25], [.7, 1, .9, .7, 1, .8, .7, .7, .6])
-    s = np.sin(T.phase(len(x), .5)) * env(x, .01, .1); y = mix(p, match(c, x, -9), match(b, x, -8), match(lp(s, 140), x, -11))
+    s = np.sin(T.phase(len(x), .5)) * env(x, .01, .1); y = mix(p, match(c, x, -12), match(b, x, -11), match(lp(s, 140), x, -11))
     return end(hall(y, 1.6, 20, 4500, 110, -15, .1, 31), .75)
 
 def ch_moon(T, o):
@@ -331,57 +339,57 @@ say('intro1', _('ˈuː.', gap=.16, st=(3, -2), len=1.2), _('lˈʌvli kˈʌp ɒv 
 say('intro2', _('ðɪs', st=0, gap=.02), _('ɪz', gap=.10), _('kˈQld.', st=(-1, -4), len=1.25, rng=.6), mood='hush', hz=182)
 say('intro3', _('hˈuː.', gap=.34, st=(0, -2), rng=.5, len=1.05), _('dˈɪd.', gap=.34, st=(-1, -3), rng=.5, len=1.1), _('ðˈɪs.', st=(-2, -6), rng=.5, len=1.15), mood='hush', hz=172)
 # announcer
-say('title', _('mˈaksɪməm', gap=.10, st=(0, 1), len=1.1), _('nˈan!', st=(2, -4), len=1.75, en=.6), tail=.8, wet=-11)
+say('title', _('mˈaksɪməm', gap=.11, st=(0, 1), len=1.1), _('nˈan!', st=(2, -3), len=1.5, en=.6, on=1.6), tail=.8, wet=-11)
 say('stage0', _('stˈAʤ wˌɒn.', gap=.26), _('ðə kˈʌldəsˌak.', st=(1, -3)))
 say('stage1', _('stˈAʤ tˈuː.', gap=.26), _('sˈɛntɹəl lˈʌndən.', st=(1, -3)))
 say('stage2', _('stˈAʤ θɹˈiː.', gap=.26), _('ði ɪntˈIə ˈɜːθ.', st=(1, -3)))
 say('stage3', _('stˈAʤ fˈɔː.', gap=.26), _('ðə sˈQlə sˈɪstəm.', st=(1, -3)))
 say('stage4', _('fˈInᵊl stˈAʤ.', gap=.30), _('ˈɛvɹɪθˌɪŋ.', st=(1, -5), len=1.2))
-say('b_gnomezilla', _('nQmzˈɪlə!', gap=.18, st=(1, -1), len=1.1, en=.4), _('lˈɔːd ɒv ðə lˈɔːn!', st=(1, -4)))
-say('b_benjamin', _('bˈɪɡ bˈɛnʤəmɪn!', gap=.16, st=(1, -1), en=.4), _('hiː nˈQz wɒt tˈIm ɪt ˈɪz!', st=(1, -3)), fit=2.3)
-say('b_moon', _('ðə mˈuːn!', gap=.20, st=(1, -2), len=1.15, en=.4), _('sˈɪk ɒv jɔː tˈIdz!', st=(1, -4)))
-say('b_sun', _('ðə sˈʌn!', gap=.15, st=(1, -1), en=.4), _('lˈQkᵊl stˈɑː!', gap=.13, st=(1, -1)), _('ɡlˈQbᵊl mˈɛnɪs!', st=(2, -4)), fit=2.35)
+say('b_gnomezilla', _('nˌQmzˈɪlə!', gap=.18, st=(1, -1), len=1.2, en=.4, on=1.6), _('lˈɔːd ɒv ðə lˈɔːn!', st=(1, -4)))
+say('b_benjamin', _('bˈɪɡ bˈɛnʤəmɪn!', gap=.16, st=(1, -1), en=.4), _('hiː nˈQz wɒt tˈIm ɪt ˈɪz!', st=(1, -3)), fit=2.3, tail=.5)
+say('b_moon', _('ðə mˈuːn!', gap=.20, st=(1, -2), len=1.15, en=.4), _('sˈɪk ɒv jɔː tˈIdz!', st=(1, -4), on=1.8))
+say('b_sun', _('ðə sˈʌn!', gap=.15, st=(1, -1), en=.4), _('lˈQkᵊl stˈɑː!', gap=.13, st=(1, -1), on=1.3), _('ɡlˈQbᵊl mˈɛnɪs!', st=(2, -4)), fit=2.35, tail=.45)
 say('b_heatdeath', _('ðə hˈiːt dˈɛθ', gap=.05, st=(1, 0), en=.4), _('ɒv ðə jˈuːnɪvˌɜːs!', st=(1, -4), len=1.05), fit=2.2)
-say('maxnan', _('mˈaksɪməm', gap=.05, st=(1, 2), en=.5), _('nˈan!', st=(4, -3), len=1.55, en=.8), hz=92, tail=.6)
+say('maxnan', _('mˈaksɪməm', gap=.10, st=(1, 2), en=.5), _('nˈan!', st=(3, -1), len=1.45, en=.8, on=1.6), hz=92, tail=.6)
 say('overkill', _('ˈQvəkˌɪl!', st=(3, 2, -4), len=1.25, en=.7), hz=90, tail=.6)
 say('inf', _('dˈamɪʤ hɐz ɹˈiːʧt'.replace('ɐ', 'ə'), gap=.12), _('ɪnfˈɪnɪti.', st=(1, -4), len=1.12))
 say('nan', _('dˈamɪʤ ɪz', gap=.03), _('nˌQ lˈɒŋɡə', gap=.02), _('ə nˈʌmbə.', st=(1, -4), len=1.1))
-say('end3', _('jɔː skˈɔːɹ ɪz nˌɒt ə nˈʌmbə.', gap=.34, st=(0, -1)), _('jɔː nˈan', gap=.05, st=(1, 2)), _('ˈɪz.', st=(0, -4), len=1.3), len=.96)
+say('end3', _('jɔː skˈɔːɹ ɪz nˌɒt ə nˈʌmbə.', gap=.34, st=(0, -1)), _('jˈɔː nˈan', gap=.09, st=(1, 2), len=1.15, on=1.4), _('ˈɪz.', st=(0, -4), len=1.3), len=.96)
 say('tr1', _('ðɪs', gap=.04), _('tjˈuːzdA.', st=(1, -5), len=1.15))
 say('tr2', _('wˈɒn wˈʊmənz tˈiː', gap=.14, st=(1, 0)), _('wɛnt kˈQld.', st=(0, -4), len=1.15))
 say('tr3', _('ðə jˈuːnɪvˌɜːs', gap=.12, st=(1, 0)), _('wɪl pˈA.', st=(0, -5), len=1.2))
 # Nan grows
-say('grow1', _('ˈuː,', gap=.10, st=(4, 0), len=1.2), _('Iv ɡɒn ˈɔːl bˈɪɡ.', st=(1, -1)))
+say('grow1', _('ˈuː,', gap=.20, st=(4, 0), len=1.2), _('Iv ɡɒn ˈɔːl bˈɪɡ.', st=(1, -1)))
 say('grow2', _('ɪz ðat swˈɪndən?', gap=.28, st=(0, 4)), _('Im stˈandɪŋ', gap=.02), _('ɒn swˈɪndən.', st=(1, -3)))
 say('grow3', _('ɪts ə bˈɪt dˈɑːk', st=(1, 0), gap=.02), _('ˌʌp hˈɪə.', st=(0, -3)))
 say('grow4', _('ɹˈIt.', gap=.30, st=(1, -5), len=1.1), _('hˌuːz ɪn ʧˈɑːʤ', gap=.02, st=(1, 1)), _('ɒv ðə jˈuːnɪvˌɜːs?', st=(0, 2)))
 # bosses, then Nan, unimpressed
-say('v_gnomezilla', _('ɡˈɛt.', gap=.15, st=(1, -2)), _('ˈɒf.', gap=.15, st=(1, -2)), _('mˈI.', gap=.15, st=(2, -1)), _('lˈɔːn.', st=(1, -5), len=1.2), fit=2.0)
+say('v_gnomezilla', _('ɡˈɛt.', gap=.12, st=(1, 0)), _('ˈɒf.', gap=.12, st=(1, 0)), _('mˈI.', gap=.12, st=(2, 0)), _('lˈɔːn.', st=(1, -3), len=1.1), fit=2.0)
 say('v_benjamin', _('jɔː tˈIm', gap=.08, st=(1, 0)), _('ɪz', gap=.03), _('ˈʌp.', st=(1, -5), len=1.25), fit=1.6)
-say('v_moon', _('I pˈʊl ðə stɹˈɪŋz.', gap=.20, st=(1, -2)), _('and ðə sˈiː.', st=(0, -4)), fit=2.1)
+say('v_moon', _('ˈI pˈʊl ðə stɹˈɪŋz.', gap=.20, st=(1, -2)), _('and ðə sˈiː.', st=(0, -4)), fit=2.1)
 say('v_sun', _('dˈuː nˌɒt lˈʊk', gap=.04, st=(1, 1)), _('dəɹˈɛktli', gap=.03, st=(3, 0)), _('at mˈiː.', st=(1, -4)), fit=1.85)
 say('v_heatdeath', _('ˈɔːl θˈɪŋz ɡˌQ kˈQld.', gap=.20, st=(0, -2)), _('jɔː tˈiː wɒz fˈɜːst.', st=(0, -3)), fit=2.3)
 say('n_gnomezilla', _('Iv ɡɒt ə stɹˈɪmə', gap=.04, st=(1, 1)), _('ˈQldə ðən jˈuː.', st=(1, -3)))
 say('n_benjamin', _('jɔː fˈɔː mˈɪnɪts slˈQ,', gap=.14, st=(1, -1)), _('lˈʌv.', st=(-1, -5), rng=.6))
 say('n_moon', _('jˌuː wˈɒnt tə', gap=.02, st=1), _('mˈYsʧəɹˌIz.', st=(1, -3)))
-say('n_sun', _('Iv ɡɒt fˈaktə fˈɪfti', gap=.12, st=(1, 1)), _('and ə ɡɹˈʌʤ.', st=(0, -4), len=1.05))
+say('n_sun', _('Iv ɡɒt fˈaktə fˈɪfti', gap=.12, st=(1, 1)), _('ˌand ə ɡɹˈʌʤ.', st=(0, -3), len=1.2))
 say('n_heatdeath', _('sˈQ', gap=.10, st=(0, -1)), _('ɪt wɒz', gap=.02, st=0), _('jˈuː.', st=(1, -6), len=1.2), hz=178)
 say('k_gnomezilla', _('and ðˈats', gap=.02, st=1), _('fɔː ðə hˈɛʤ.', st=(1, -4)))
-say('k_benjamin', _('bˈɒŋ.', st=(1, -5), len=1.7, rng=.5), hz=178)
-say('k_moon', _('ɡˌʊd nˈIt,', gap=.09, st=(2, 0)), _('mˈuːn.', st=(1, -4), len=1.1))
+say('k_benjamin', _('bˈɒŋ.', st=(1, -4), len=1.4, rng=.5), hz=178)
+say('k_moon', _('ɡˌʊd nˈIt,', gap=.17, st=(2, 0)), _('mˈuːn.', st=(1, -4), len=1.1, on=1.5))
 say('k_sun', _('tˈɜːn ðat lˈIt ˈɒf', gap=.06, st=(1, 0)), _('wɛn jʊ lˈiːv.', st=(0, -4)))
 say('k_heatdeath', _('nˈW', gap=.10, st=(1, -1)), _('pˌʊt ðə kˈɛtᵊl ˈɒn.', st=(1, -3)))
 # barks: she is not shouting, she is projecting
-say('ult0', _('tˈiː', gap=.03, st=(5, 6), len=1.35, en=1.0), _('tˈIm!', st=(9, 1), len=1.7, en=1.2), mood='shout', hz=225)
-say('ult1', _('wˈɒn lˈʌmp,', gap=.13, st=(1, 3)), _('ɔː', gap=.03, st=2), _('tˈuː?', st=(3, 8), len=1.25, en=.8), mood='shout', hz=212)
-say('ult2', _('dɹˈɪŋk ˈʌp,', gap=.08, st=(3, 5), en=.6), _('dˈɪəz!', st=(5, -2), len=1.2, en=.6), mood='shout', hz=215)
+say('ult0', _('tˈiː', gap=.03, st=(5, 6), len=1.35, en=1.0), _('tˈIm!', st=(8, 2), len=1.45, en=1.0), mood='shout', hz=225)
+say('ult1', _('wˈɒn lˈʌmp,', gap=.17, st=(1, 1)), _('ˈɔː', gap=.06, st=1), _('tˈuː?', st=(2, 6), len=1.25, en=.7), mood='shout', hz=212)
+say('ult2', _('dɹˈɪŋk ˈʌp,', gap=.15, st=(3, 5), en=.6), _('dˈɪəz!', st=(5, -2), len=1.2, en=.6), mood='shout', hz=215)
 say('rank5', _('Im nˌɒt ˈaŋɡɹi.', gap=.30, st=(0, -1), rng=.8), _('Im ʤˈʌst', gap=.05, st=0), _('dˌɪsəpˈYntɪd.', st=(1, -4)), hz=184)
 say('bark0', _('mˈInd jɔː', gap=.01, st=(4, 4), en=.6), _('mˈanəz!', st=(5, -1), en=.8, len=1.1), mood='shout', hz=212)
 say('bark1', _('ˈɛlbQz ˈɒf', gap=.01, st=(3, 4), en=.6), _('ðə tˈAbᵊl!', st=(5, -1), en=.8), mood='shout', hz=212)
-say('bark2', _('ɪn mˈI dˈA,', gap=.09, st=(3, 5), en=.6), _('wiː dˈId pɹˈɒpəli!', st=(4, -1), en=.7), mood='shout', hz=208, fit=1.75)
+say('bark2', _('ˌɪn mˈI dˈA,', gap=.09, st=(3, 5), en=.6), _('wiː dˈId pɹˈɒpəli!', st=(4, -1), en=.7), mood='shout', hz=208, fit=1.75)
 say('bark3', _('juːl kˈaʧ jɔː dˈɛθ!', gap=.13, st=(3, 2), en=.6), _('ɒv mˈiː!', st=(3, 1), len=1.15, en=.9), mood='shout', hz=208, fit=1.7)
 say('bark4', _('hˈav jʊ', gap=.01, st=(3, 3), en=.5), _('ˈiːtᵊn?', st=(4, 7), en=.9, len=1.15), mood='shout', hz=212)
-say('bark5', _('ˈuː,', gap=.07, st=(7, 2), len=1.1, en=.4), _('mi hˈɪp!', st=(4, -1), en=.4), mood='shout', hz=205, rasp=.18)
+say('bark5', _('ˈuː,', gap=.17, st=(5, 1), len=1.3, en=.2), _('miː hˈɪp!', st=(3, -1), en=.3, on=1.4), mood='shout', hz=205, rasp=.18)
 say('bark6', _('bˈɪŋɡQ!', st=(4, 8, 1), len=1.35, en=.9), mood='shout', hz=220)
 say('hurt0', _('ʧˈiːki sˈɒd!', st=(5, 3, -1), en=.7), mood='shout', hz=212)
 say('dead', _('Il ʤˈʌst hav ə lˈɪtᵊl', gap=.02, st=(0, 0), rng=.8), _('sˈɪt dˌWn.', st=(0, -5), len=1.2), mood='hush', hz=180, trem=(4.8, 50))
