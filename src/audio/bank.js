@@ -15,31 +15,38 @@ function makeRenderer(makeRng, makeSynth, makeInstruments, makeSfx) {
 }
 const keyOf = (j) => (j[0] === 'n' ? `${j[1]}|${j[2]}|${j[3]}|${JSON.stringify(j[4] || {})}` : j.join(':'));
 
+// Priorities: 0 = needed now, 1 = rest of the current track, 2 = remaining sound effects, 3 = tracks that may come next. Asking again for a queued sound can only raise it.
 export class Bank {
   constructor({ worker = true } = {}) {
-    this.cache = new Map(); this.wait = new Map(); this.queue = []; this.busy = 0; this.local = null; this.w = null;
+    this.cache = new Map(); this.wait = new Map(); this.lanes = [new Map(), new Map(), new Map(), new Map()]; this.inflight = new Map(); this.local = null; this.ws = [];
     if (worker) try {
       const src = `const f=(${makeRenderer})(${makeRng},${makeSynth},${makeInstruments},${makeSfx});onmessage=(e)=>{const [id,j]=e.data;let r;try{r=f(j)}catch(x){r={ch:[],err:String(x)}}postMessage([id,r],r.ch.map(c=>c.buffer))}`;
-      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); this.w = new Worker(url);
-      this.w.onmessage = (e) => { const [k, r] = e.data; this.busy--; this.inflight.delete(k); this.store(k, r); this.pump(); };
-      this.w.onerror = (e) => { e.preventDefault?.(); this.w = null; this.busy = 0; for (const j of this.inflight.values()) this.queue.unshift(j); this.inflight.clear(); this.pump(); };   // CSP said no: do it here instead
-    } catch { this.w = null; }
-    this.inflight = new Map();
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), n = Math.max(1, Math.min(3, (globalThis.navigator?.hardwareConcurrency || 2) - 2));
+      for (let i = 0; i < n; i++) { const w = new Worker(url), x = { w, busy: 0 }; this.ws.push(x);
+        w.onmessage = (e) => { const [k, r] = e.data; x.busy--; this.inflight.delete(k); this.store(k, r); this.pump(); };
+        w.onerror = (e) => { e.preventDefault?.(); for (const y of this.ws) y.w.terminate(); this.ws = []; for (const [k, j] of this.inflight) this.lanes[0].set(k, j); this.inflight.clear(); this.pump(); }; }   // CSP said no: do it here instead
+    } catch { this.ws = []; }
   }
-  store(k, r) { if (r.err || !r.ch.length) { console.warn('[audio]', k, r.err); this.cache.set(k, null); } else { const b = new AudioBuffer({ length: r.ch[0].length, numberOfChannels: r.ch.length, sampleRate: r.sr }); r.ch.forEach((c, i) => b.copyToChannel(c, i)); this.cache.set(k, b); } const w = this.wait.get(k); if (w) { this.wait.delete(k); for (const f of w) f(this.cache.get(k)); } }
+  get size() { return this.lanes.reduce((a, l) => a + l.size, 0); }
+  store(k, r) { if (r.err || !r.ch.length) { console.warn('[audio]', k, r.err); this.cache.set(k, null); } else { const b = new AudioBuffer({ length: r.ch[0].length, numberOfChannels: r.ch.length, sampleRate: r.sr }); r.ch.forEach((c, i) => b.copyToChannel(c, i)); this.cache.set(k, b); } this.tell(k); }
+  tell(k) { const w = this.wait.get(k); if (w) { this.wait.delete(k); for (const f of w) f(this.cache.get(k)); } }
   get(k) { return this.cache.get(k); }
-  /** promise for one buffer; front = jump the queue */
-  want(job, front = false) { const k = keyOf(job); if (this.cache.has(k)) return Promise.resolve(this.cache.get(k)); return new Promise((ok) => { const w = this.wait.get(k); if (w) { w.push(ok); return; } this.wait.set(k, [ok]); this.queue[front ? 'unshift' : 'push'](job); this.pump(); }); }
+  /** promise for one buffer */
+  want(job, prio = 2) {
+    const k = keyOf(job); if (this.cache.has(k)) return Promise.resolve(this.cache.get(k));
+    if (!this.inflight.has(k)) { const at = this.lanes.findIndex((l) => l.has(k)); if (at < 0 || at > prio) { if (at > 0) this.lanes[at].delete(k); this.lanes[prio].set(k, job); } }
+    return new Promise((ok) => { const w = this.wait.get(k); if (w) w.push(ok); else this.wait.set(k, [ok]); this.pump(); });
+  }
   /** render right now, on this thread */
   now(job) { const k = keyOf(job); if (!this.cache.has(k)) this.store(k, this.run(job)); return this.cache.get(k); }
   run(job) { this.local ||= makeRenderer(makeRng, makeSynth, makeInstruments, makeSfx); return this.local(job); }
+  next() { for (const l of this.lanes) for (const [k, j] of l) { l.delete(k); if (this.cache.has(k)) { this.tell(k); continue; } return [k, j]; } return null; }
   pump() {
-    if (this.w) { while (this.busy < 3 && this.queue.length) { const j = this.queue.shift(), k = keyOf(j); if (this.cache.has(k)) { this.store2(k); continue; } this.busy++; this.inflight.set(k, j); this.w.postMessage([k, j]); } return; }
-    if (this.slice || !this.queue.length) return; this.slice = true;
-    setTimeout(() => { const t = Date.now(); while (this.queue.length && Date.now() - t < 7) { const j = this.queue.shift(), k = keyOf(j); if (this.cache.has(k)) this.store2(k); else this.store(k, this.run(j)); } this.slice = false; this.pump(); }, 4);   // audio loading only: never affects a frame
+    if (this.ws.length) { for (;;) { const x = this.ws.reduce((a, b) => (b.busy < a.busy ? b : a)); if (x.busy >= 2) return; const n = this.next(); if (!n) return; x.busy++; this.inflight.set(...n); x.w.postMessage(n); } }
+    if (this.slice || !this.size) return; this.slice = true;
+    setTimeout(() => { const t = Date.now(); let n; while (Date.now() - t < 7 && (n = this.next())) this.store(n[0], this.run(n[1])); this.slice = false; this.pump(); }, 4);   // audio loading only: never affects a frame
   }
-  store2(k) { const w = this.wait.get(k); if (w) { this.wait.delete(k); for (const f of w) f(this.cache.get(k)); } }
-  /** forget every cached note not in keep (Set of keys); sound effects stay */
-  prune(keep) { for (const k of this.cache.keys()) if (k.includes('|') && !keep.has(k)) this.cache.delete(k); }
-  close() { this.w?.terminate(); this.w = null; this.queue.length = 0; }
+  /** forget every note not in keep (Set of keys), cached or still queued; sound effects stay */
+  prune(keep) { const old = (k) => k.includes('|') && !keep.has(k); for (const k of this.cache.keys()) if (old(k)) this.cache.delete(k); for (const l of this.lanes) for (const k of l.keys()) if (old(k)) { l.delete(k); this.wait.delete(k); } }
+  close() { for (const x of this.ws) x.w.terminate(); this.ws = []; for (const l of this.lanes) l.clear(); }
 }
