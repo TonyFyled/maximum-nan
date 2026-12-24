@@ -38,6 +38,7 @@ const numXII = () => merge([numeral(-0.95, -0.25, -0.5, 0.5), numeral(-0.25, -0.
 const numVI = () => merge([numeral(-0.75, -0.35, 0.5, -0.5), numeral(0.05, -0.35, 0.5, -0.5), numeral(0.5, 0.5, -0.5, 0.5), bar(-0.95, 0.7, 0.56), bar(-0.95, 0.7, -0.56)]);
 const shardGeo = () => merge([cone(0.26, 1.1, '#ff2a6a', 5).rot(Math.PI / 2).at(0, 0, 0.55).flat().lit(1.6), cone(0.26, 0.6, '#7a0f4a', 5).rot(-Math.PI / 2).at(0, 0, -0.3).flat().lit(0.7), cone(0.12, 0.6, '#ff8fb0', 4).rot(Math.PI / 2, 0.5, 0).at(0.26, 0, 0.1).lit(1.6), cone(0.12, 0.5, '#ff8fb0', 4).rot(Math.PI / 2, -0.6, 0).at(-0.24, 0.05, 0.0).lit(1.6)]);
 
+let okN = 0, okC = 0;
 export function createProjectiles(scene, fx) {
   const { ps, rb, gr } = fx;
   const crowd = (g, n, o) => new Crowd(scene, g, n, o);
@@ -45,7 +46,7 @@ export function createProjectiles(scene, fx) {
   const shell = crowd(shellGeo(), 300, { thick: 0.09 }), rock = crowd(rockGeo(), 300, { thick: 0.09 }), n12 = crowd(numXII(), 300, { thick: 0.09 }), n6 = crowd(numVI(), 300, { thick: 0.09 }), shard = crowd(shardGeo(), 400, { thick: 0.08 });
   const all = [needle, bag, fur, kit, jawU, jawL, shell, rock, n12, n6, shard];
   const T = {
-    yarn: def({ sh: SH.YARN, mode: MODE.SEG, s0: 0.2, col: '#ff2e88', hot: '#ffd0e4', hdr: 1.25, fade: 1 }), yarnG: def({ sh: SH.YARN, mode: MODE.SEG, s0: 0.3, col: '#ff9a1e', hot: '#fff0b0', hdr: 1.7, fade: 1 }),
+    yarn: def({ sh: SH.YARN, mode: MODE.SEG, s0: 0.2, col: '#ff2e88', hot: '#ffd0e4', hdr: 1.25, fade: 1 }), yarnG: def({ sh: SH.YARN, mode: MODE.SEG, s0: 0.3, col: '#ff8a1e', hot: '#ffe9a0', hdr: 1.15, fade: 1 }),
     glow: def({ sh: SH.GLOW, s0: 1, col: '#ffb52e', hot: '#ffffff', add: 1, fade: 1 }), flame: def({ sh: SH.FLAME, mode: MODE.SEG, s0: 0.42, col: '#ff5a10', hot: '#ffd23e', hdr: 1.6, add: 0.25, fade: 1 }), blue: def({ sh: SH.FLAME, mode: MODE.SEG, s0: 0.42, col: '#1f7bff', hot: '#7df6ff', hdr: 1.7, add: 0.3, fade: 1 }),
     smoke: def({ sh: SH.PUFF, life: 0.55, s0: 0.22, s1: 0.62, col: '#b9b2d6', hot: '#ffd9a0', hdr: 1.3, drag: 3, spin: 1, fade: 0.9 }), smokeG: def({ sh: SH.PUFF, life: 0.6, s0: 0.3, s1: 0.85, col: '#ff9a2e', hot: '#fff2b0', hdr: 1.6, drag: 3, spin: 1, fade: 0.9 }),
     lace: def({ sh: SH.LACE, mode: MODE.FLAT, s0: 1.15, col: '#8fe9ff', hot: '#fff9ea', hdr: 1.25, fade: 1 }), laceG: def({ sh: SH.LACE, mode: MODE.FLAT, s0: 1.7, col: '#ffb52e', hot: '#fffbe0', hdr: 1.7, fade: 1 }), ring: def({ sh: SH.RING, mode: MODE.FLAT, s0: 1.3, col: '#2ee6ff', hot: '#ffffff', hdr: 1.2, add: 0.7, fade: 1 }),
@@ -58,12 +59,12 @@ export function createProjectiles(scene, fx) {
     clear() { bagTrails.forEach((t) => t.clear()); wasAlive.fill(0); },
     update(G, dt, clock) {
       for (const c of all) c.begin(); acc += dt; const puff = acc > 0.03; if (puff) acc = 0; let nb = 0;
-      const lod = G.shots.length > 0;
+      okN = okC; okC = 0;                                                          // golden needles last frame: thin the trails in a full storm
       for (let i = 0; i < G.shots.length; i++) {
         const s = G.shots[i]; if (!s.alive) { wasAlive[i] = 0; continue; } const fresh = !wasAlive[i]; wasAlive[i] = 1; const z0 = s.scale || 1, z = z0 <= 1.5 ? z0 : 1.5 + (z0 - 1.5) * 0.3, sp = Math.hypot(s.vx, s.vz), ok = s.ok, sx = Math.sin(s.rot), cz = Math.cos(s.rot);
         if (s.kind === 'needle') {
-          const k = (ok ? 1.35 : 1) * z; needle.add(s.x, s.y, s.z, 0, s.rot, clock * 9 + i, k, k, k, 0, ok ? 0.9 : 0.35, ok ? GOLDT : null); const L = Math.min(sp * s.t, ok ? 5.5 : 3.6) * z; ps.put(ok ? T.yarnG : T.yarn, s.x - sx * (L + 0.7 * k), s.y, s.z - cz * (L + 0.7 * k), sx * L, 0, cz * L, z, null, null, 0, (i * 0.37) % 1);
-          if (ok) ps.put(T.glow, s.x, s.y, s.z, 0, 0, 0, 1.15 * k, C('#ff8a1e', 0.4), C('#ffe08a', 0.7));
+          const k = (ok ? 1.35 : 1) * z; needle.add(s.x, s.y, s.z, 0, s.rot, clock * 9 + i, k, k, k, 0, ok ? 0.9 : 0.35, ok ? GOLDT : null); const storm = okN > 60; if (ok) okC++; const L = Math.min(sp * s.t, ok ? (storm ? 2.6 : 4.2) : 3.6) * z; if (!ok || !storm || i % 3 === 0) ps.put(ok ? T.yarnG : T.yarn, s.x - sx * (L + 0.7 * k), s.y, s.z - cz * (L + 0.7 * k), sx * L, 0, cz * L, z, null, null, 0, (i * 0.37) % 1);
+          if (ok && (!storm || i % 3 === 1)) ps.put(T.glow, s.x, s.y, s.z, 0, 0, 0, 1.15 * k, C('#ff8a1e', 0.4), C('#ffe08a', 0.7));
         } else if (s.kind === 'cat') {
           const hi = Math.min(1, Math.max(0, (s.y - 5) / 13)), k = (ok ? 1.3 : 0.98) * z * Math.min(1, 0.4 + s.t * 5) * (1 - 0.6 * hi), wob = Math.sin(clock * 9 + i * 2) * 0.14, y = s.y + 0.15 + Math.sin(clock * 6 + i) * 0.12, roll = Math.sin(clock * 5 + i * 1.7) * 0.35; fur.add(s.x, y, s.z, -0.12 + wob * 0.6, s.rot, roll, k, k, k, 0, 0.12, FUR[i % FUR.length]); kit.add(s.x, y, s.z, -0.12 + wob * 0.6, s.rot, roll, k, k, k, 0, ok ? 0.8 : 0.1, ok ? GOLDT : null, 0.6);
           const fl = (1.5 + 0.35 * Math.sin(clock * 50 + i * 3)) * k, bx = s.x - sx * 0.9 * k, bz = s.z - cz * 0.9 * k, by = y + 0.62 * k; ps.put(ok ? T.blue : T.flame, bx, by, bz, -sx * fl, -0.1, -cz * fl, k * (ok ? 1.3 : 1), null, null, 0, (i * 0.61) % 1); if (ok) ps.put(T.glow, s.x, y, s.z, 0, 0, 0, 1.7 * k, C('#ff8a1e', 0.4), C('#ffd23e', 0.5));

@@ -28,6 +28,7 @@ const FRAG = /* glsl */`
     float a = mix(mix(.60, .76, tick), .88, on);                                    // opaque enough to stay RED on grass, tarmac, moon dust and sun
     float head = smoothstep(.07, .0, abs(prog - k)) * step(prog, k + .01); c = mix(c, vD.rgb, head * .9); a = max(a, head * .95);
     float urgent = smoothstep(.72, 1., k); c += vC.rgb * urgent * .6; a = mix(a, .92, urgent * .6);
+    a *= 1. - .66 * smoothstep(9., 26., vH.x);                                        // arena-sized hazards: strong edges, see-through middle, so the fight stays visible
     float ik = cov(abs(d + .07) - .07); float bw = .36; float e = cov(abs(d + .14 + bw * .5) - bw * .5); float wl = cov(abs(d + .14 + bw + .05) - .05);
     c = mix(c, vD.rgb, wl); a = max(a, wl); c = mix(c, mix(vC.rgb * 1.55, vD.rgb * 1.2, urgent * .6), e); a = max(a, e); c = mix(c, uInk, ik); a = max(a, ik); a *= cov(d); return vec4(c, a);
   }

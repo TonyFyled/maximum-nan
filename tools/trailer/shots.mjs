@@ -39,8 +39,8 @@ export const SHOTS = [
   { id: '22-ult', sim: { ...G, seed: 21, stage: 1, startAt: 'playing', crowd: 340, stageT: 70, prewarm: 12, ult: 1, weapons: [['needles', 5], ['handbag', 5]] }, acts: [{ at: 0.25, input: { ult: true } }], pre: 45, dur: 4.9, music: 'stage3:A2', intensity: 1 },
   // ---- finale
   { id: '23-heatdeath', sim: { seed: 61, stage: 4, startAt: 'bossIntro' }, dur: 5.5, music: 'boss4:H', intensity: 0.7 },
-  { id: '24-danmaku', sim: { ...G, seed: 61, stage: 4, startAt: 'boss', prewarm: 4, weapons: [['needles', 6], ['yarn', 6], ['cats', 5]], maxNan: 10 }, setup: boss('entropy') + 'b.hp=b.maxHp*0.31;', pre: 45, each: south(), dur: 4.4, music: 'boss4:H2', intensity: 1 },
-  { id: '25-nan', sim: { ...G, seed: 61, stage: 4, startAt: 'boss', prewarm: 4, weapons: [['needles', 6], ['yarn', 6]], maxNan: 10 }, setup: boss('freeze') + 'b.hp=b.maxHp*0.2;b.phase=2;', each: south() + 'if(b&&t<0.02)G.score=1.75e308;if(b&&t<1.4)b.hp=Math.max(b.hp,b.maxHp*0.06);if(b&&t>1.4&&b.hp>1)b.hp=1;', pre: 45, dur: 4.4, music: 'boss4:N', intensity: 1 },
+  { id: '24-danmaku', sim: { ...G, seed: 61, stage: 4, startAt: 'boss', prewarm: 4, weapons: [['needles', 5], ['cats', 4], ['dentures', 4]] }, setup: boss('entropy') + 'b.hp=b.maxHp*0.62;b.phase=1;', pre: 45, each: south(), dur: 4.4, music: 'boss4:H2', intensity: 1 },
+  { id: '25-nan', sim: { ...G, seed: 61, stage: 4, startAt: 'boss', prewarm: 4, weapons: [['needles', 6], ['doily', 5]], maxNan: 10 }, setup: boss('freeze') + 'b.hp=b.maxHp*0.2;b.phase=2;', each: south() + 'if(b&&t<0.02)G.score=1.75e308;if(b&&t<1.4)b.hp=Math.max(b.hp,b.maxHp*0.06);if(b&&t>1.4&&b.hp>1)b.hp=1;', pre: 45, dur: 4.4, music: 'boss4:N', intensity: 1 },
   // ---- the end
-  { id: '26-end', sim: { seed: 61, stage: 4, startAt: 'victory' }, pre: 60, dur: 8.4, hideUI: true, fadeOut: 0.6, music: 'victory:A', intensity: 0.5, cards: [{ at: 3.0, dur: 5.4, kind: 'logo', text: 'FREE. IN YOUR BROWSER. NO DOWNLOADS.', sub: 'Every model, note and explosion is made of code.', dim: 0.45, y: 420 }] },
+  { id: '26-end', sim: { seed: 61, stage: 4, startAt: 'victory' }, pre: 60, dur: 8.4, hideUI: true, fadeOut: 0.6, music: 'victory:A', intensity: 0.5, cards: [{ at: 3.0, dur: 5.4, kind: 'logo', text: 'FREE. IN YOUR BROWSER. NO DOWNLOADS.', sub: 'Every model, note and explosion is made of code.', dim: 0.45, y: 400, ty: 880 }] },
 ];
