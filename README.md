@@ -52,7 +52,7 @@ The whole game is one 3 MB HTML file that works offline. It uses no image, model
 | `src/audio` | Synthesised music and sound effects |
 | `tools` | Build, screenshots, balance runs and the trailer renderer |
 
-Because the sim is deterministic, the trailer is the real game with a bot playing, rendered one frame at a time at 3840×2160 and 60fps. It was made on a machine with no graphics card.
+Because the sim is deterministic, the trailer is the real game with a bot playing, drawn one frame at a time at 60fps. The finished video is 2560×1440. It was made on a machine with no graphics card.
 
 ## Run it
 
