@@ -4,3 +4,4 @@ dist/
 capture/
 *.wav
 *.log
+.wt/
