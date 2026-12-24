@@ -9,7 +9,13 @@ const pin = (type, o = {}) => `G.player.y = -60; const D = window.__E || (window
 const Y = { pigeon: 1.6, heli: 3.2, ufo: 3, satellite: 2.4, asteroid: .8, imp: .4, comet: 1, planetoid: 1.4, sunspot: 1.2, wisp: .8, galaxy: 1, blackhole: 1.6, quasar: 1.6 };
 const SZ = { gnome: 1, pigeon: .9, flamingo: 1.3, bin: 1.3, taxi: 1.1, heli: 1.4, tank: 1.3, bus: 1.8, alien: 1, ufo: 1.5, satellite: 1.5, asteroid: 1.8, imp: 1, comet: 1.5, planetoid: 2.1, sunspot: 1.3, wisp: 1, galaxy: 1.8, blackhole: 1.9, quasar: 1.7 };
 const foeShots = (dirY, dirZ, o = {}) => FOES.map((f) => { const y = (Y[f] || 0) + SZ[f] * .85 * (o.k ?? 1), d = SZ[f] * 4.6; return { n: f, sim: { startAt: 'title' }, pre: pin(f, { y: Y[f] || 0, ...o }), f: o.f ?? 14, cam: [0, y + d * dirY, d * dirZ, 0, y, 0, 34] }; });
+const pick1 = (kind) => `G.player.y = -60; G.enemies.forEach((e) => { e.alive = false; }); G.pickups.forEach((e, j) => { e.alive = j < 1; }); Object.assign(G.pickups[0], { kind: '${kind}', x: 0, y: .6, z: 0, t: i / 60 + .6, mag: false });`;
 export const SETS = {
+  pickups: ['xp', 'xpBig', 'biscuit', 'magnet'].flatMap((k) => [{ n: k, sim: { startAt: 'title' }, pre: pick1(k), f: 20, cam: [0, 2.6, 3.4, 0, .8, 0, 34] }]),
+  stages: [0, 1, 2, 3, 4].map((st) => ({ n: 'stage ' + st, sim: { stage: st, startAt: 'playing', god: true, seed: 3, stageT: 10 }, f: 520 })),
+  deaths: [6, 40, 70, 90, 110, 130].map((f) => ({ n: 'ult+' + f, sim: { stage: 2, startAt: 'playing', god: true, seed: 3, stageT: 10, ult: 1 }, in: '({ ult: i >= 300, pick: i % 10 === 0 ? 0 : -1 })', f: 300 + f })),
+  game: [0, 2, 4].flatMap((st) => [{ n: 'game ' + st, sim: { startAt: 'playing', stage: st }, f: 50, in: { mx: .6, mz: .5 }, pre: 'for (const e of G.enemies) e.alive = false;', cam: [0, 21.5, 16.4, 0, 1, 0, 14] }]).concat([{ n: 'sunspot', sim: { startAt: 'title' }, pre: pin('sunspot', { y: 1.2 }), f: 14, cam: [0, 5, 4, 0, 2.2, 0, 34] }, { n: 'sunspot back', sim: { startAt: 'title' }, pre: pin('sunspot', { y: 1.2, rot: 3.6 }), f: 14, cam: [0, 5, 4, 0, 2.2, 0, 34] }, { n: 'gnome', sim: { startAt: 'title' }, pre: pin('gnome'), f: 14, cam: [0, 2.6, 4, 0, 1.2, 0, 34] }]),
+  moments: [{ n: 'bossIntro', sim: { stage: 0, startAt: 'bossIntro' }, f: 250 }, { n: 'bossDie', sim: { stage: 0, startAt: 'bossDie' }, f: 60 }, { n: 'hands', sim: { startAt: 'playing', stage: 0 }, f: 40, pre: 'for (const e of G.enemies) e.alive = false;', cam: [-1.6, 3.0, 2.6, 0, 1.5, .5, 30], rel: 1 }, { n: 'flag', sim: { startAt: 'playing', stage: 0 }, f: 40, pre: 'for (const e of G.enemies) e.alive = false;', cam: [3.2, 3.4, -3.6, 0, 1.9, -.4, 34], rel: 1 }],
   foes: foeShots(.35, .94), foesTop: foeShots(.8, .6), foesBack: foeShots(.5, -.86), foesWind: foeShots(.5, .86, { state: 'windup', f: 40 }), foesCharge: foeShots(.5, .86, { state: 'charge', rot: 1.1, f: 40 }), foesElite: foeShots(.5, .86, { elite: true, scale: 1.8, k: 1.9 }),
   nan: [
     { n: 'front', sim: title, f: 60, cam: [0.8, 2.4, 6, 0, 1.4, 0, 36] },
@@ -35,5 +41,4 @@ export const SETS = {
   ],
   costume: [0, 1, 2, 3, 4].flatMap((s) => [{ n: 'stage ' + s, sim: play({ stage: s }), pre: clear, f: 60, cam: [2.6, 2.4, 6.6, 0, 1.6, 0, 38] }]).concat([{ n: 's4 back', sim: play({ stage: 4 }), pre: clear, f: 60, cam: [-3, 3.5, -6, 0, 1.6, 0, 38] }]),
   grow: [0.4, 0.8, 1.1, 1.7, 2.2, 3.5].map((t) => ({ n: 'scaleUp ' + t, sim: { startAt: 'scaleUp' }, f: Math.round(t * 60) })),
-  dbg: ['', 'g.scene.children.forEach(m => { if (m.material?.defines?.OUTLINE) m.visible = false; });', 'g.scene.children.forEach(m => { if (m.material?.uniforms?.uA) m.scale.set(0,0,0), m.material.visible = false; });'].map((x, i) => ({ n: 'dbg' + i, sim: { startAt: 'scaleUp' }, f: 102, cam: [6, 3, 2, 0, 2.6, -1.5, 30], pre: x.replace('m.visible', 'm.material.visible') })),
 };

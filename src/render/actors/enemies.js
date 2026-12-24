@@ -4,7 +4,7 @@ import { makeRng, clamp, damp, ease } from '../../core/rng.js';
 import { ENEMIES, MAX_ENEMIES } from '../../core/data.js';
 import { U, BEND_GLSL } from '../materials.js';
 import { MODELS } from './enemyModels.js';
-import { build, herdMats, LOD, box, blob, torus, disc, extrude, cone, ico, cyl, sph } from './kit.js';
+import { build, herdMats, LOD, box, blob, torus, extrude, cone, ico, cyl } from './kit.js';
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
 const MAX_DEAD = 120;
@@ -50,7 +50,6 @@ export function createEnemies(ctx) {
     magnet: build([torus(.4, .15, '#ff2740', 8, 14, Math.PI).lit(.3), ...[-1, 1].flatMap((s) => [cyl(.15, .15, .28, '#ff2740', 8).at(s * .4, -.14, 0).lit(.3), cyl(.155, .155, .2, '#eef4ff', 8).at(s * .4, -.36, 0).lit(.3)]), extrude([[-.05, .16], [.09, .02], [.0, .02], [.07, -.16], [-.09, .02], [0, .02]], .04, '#ffe600').at(0, -.62, 0).lit(1.6).noInk()]),
   };
   for (const k of Object.keys(pk)) { tris[k] = pk[k].tris; pk[k] = new Herd(scene, pk[k], k === 'xp' ? 500 : 120); }
-  void disc; void sph;
 
   // per-slot smoothing (contract gives no "time in state")
   const act = new Float32Array(MAX_ENEMIES), uid = new Int32Array(MAX_ENEMIES).fill(-1), yaw = new Float32Array(MAX_ENEMIES), bank = new Float32Array(MAX_ENEMIES);
@@ -104,7 +103,7 @@ export function createEnemies(ctx) {
         d.on = true; d.type = ev.etype; d.x = ev.x; d.z = ev.z; d.y = Math.max(def.y, ev.y - def.r); d.vx = nx * rng.range(7, 13) * k; d.vz = nz * rng.range(7, 13) * k; d.vy = rng.range(11, 17) * Math.sqrt(k) * (ev.w === 'ult' ? 1.4 : 1); d.ry = Math.atan2(-dx, -dz); d.rx = d.rz = 0; d.wx = -rng.range(7, 15) * k; d.wy = rng.range(-8, 8); d.wz = rng.range(-7, 7); d.s = ev.elite ? 1.8 : 1; d.elite = !!ev.elite; d.t = 0; d.dur = rng.range(0.55, 0.8) * (0.9 + 0.2 * big); d.ph = rng.range(0, 20);
       }
       for (const d of dead) { if (!d.on) continue; d.t += sdt; if (d.t >= d.dur) { d.on = false; continue; } const m = MODELS[d.type], q = d.t / d.dur; d.vy -= 34 * sdt; d.x += d.vx * sdt; d.y += d.vy * sdt; d.z += d.vz * sdt; if (d.y < 0 && d.vy < 0) { d.y = 0; d.vy *= -0.5; } d.rx += d.wx * sdt; d.ry += d.wy * sdt; d.rz += d.wz * sdt;
-        const hc = m.h * 0.45 * d.s, st = 1 + 0.5 * Math.exp(-d.t * 14), k = d.s * (q < 0.5 ? 1 : 1 - ease.inOut((q - 0.5) / 0.5)) * (1 + 0.15 * Math.exp(-d.t * 10)); if (k < 0.02) continue;
+        const hc = m.h * 0.45 * d.s, st = 1 + 0.5 * Math.exp(-d.t * 14), k = d.s * (q < 0.5 ? 1 : 1 - ease.inOut((q - 0.5) / 0.5)) * (1 + 0.15 * Math.exp(-d.t * 10)); if (k < 0.1) continue;
         E.set(d.rx, d.ry, d.rz, 'YXZ'); P.set(0, hc, 0).applyEuler(E); const fl = clamp(1 - d.t / 0.09, 0, 1); pick(d.type, d.x, d.y, d.z).add(d.x - P.x, d.y + hc - P.y, d.z - P.z, d.rx, d.ry, d.rz, k / Math.sqrt(st), k * st, k / Math.sqrt(st), fl, 0.1, 0xffb0a0, 0.35, d.ph + d.t * 40, 0, 0, 0, 0.7); }
       for (const k in herds) { herds[k].end(); close[k].end(); } crown.end();
       // pickups
