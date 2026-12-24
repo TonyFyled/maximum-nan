@@ -9,29 +9,29 @@ export const MAX_ENEMIES = 520, MAX_SHOTS = 700, MAX_ESHOTS = 500, MAX_PICKUPS =
 export const ENEMIES = {
   // stage 0
   gnome:     { name: 'Gnome',            arch: 'swarmer', r: 0.7, hp: 14,  spd: 6.5, dmg: 6,  xp: 1, y: 0 },
-  pigeon:    { name: 'Pigeon',           arch: 'flyer',   r: 0.6, hp: 8,   spd: 10,  dmg: 4,  xp: 1, y: 1.6 },
+  pigeon:    { name: 'Pigeon',           arch: 'flyer',   r: 0.6, hp: 9, spd: 10,  dmg: 4,  xp: 1, y: 1.6 },
   flamingo:  { name: 'Lawn Flamingo',    arch: 'charger', r: 0.9, hp: 40,  spd: 5,   dmg: 12, xp: 3, y: 0 },
-  bin:       { name: 'Wheelie Bin',      arch: 'tank',    r: 1.4, hp: 150, spd: 3,   dmg: 15, xp: 8, y: 0 },
+  bin:       { name: 'Wheelie Bin',      arch: 'tank',    r: 1.4, hp: 170, spd: 3,   dmg: 15, xp: 8, y: 0 },
   // stage 1
-  taxi:      { name: 'Black Cab',        arch: 'swarmer', r: 0.8, hp: 20,  spd: 8,   dmg: 7,  xp: 1, y: 0 },
-  heli:      { name: 'News Helicopter',  arch: 'flyer',   r: 0.9, hp: 24,  spd: 9,   dmg: 6,  xp: 2, y: 3.2 },
-  tank:      { name: 'Actual Tank',      arch: 'ranged',  r: 1.3, hp: 90,  spd: 3.5, dmg: 12, xp: 5, y: 0 },
-  bus:       { name: 'Double Decker',    arch: 'charger', r: 1.7, hp: 180, spd: 4,   dmg: 20, xp: 8, y: 0 },
+  taxi:      { name: 'Black Cab',        arch: 'swarmer', r: 0.8, hp: 530, spd: 8,   dmg: 7,  xp: 1, y: 0 },
+  heli:      { name: 'News Helicopter',  arch: 'flyer',   r: 0.9, hp: 570, spd: 9,   dmg: 6,  xp: 2, y: 3.2 },
+  tank:      { name: 'Actual Tank',      arch: 'ranged',  r: 1.3, hp: 2270, spd: 3.5, dmg: 12, xp: 5, y: 0 },
+  bus:       { name: 'Double Decker',    arch: 'charger', r: 1.7, hp: 4460, spd: 4,   dmg: 20, xp: 8, y: 0 },
   // stage 2
-  alien:     { name: 'Opportunist Alien',arch: 'swarmer', r: 0.7, hp: 28,  spd: 8,   dmg: 8,  xp: 1, y: 0 },
-  ufo:       { name: 'UFO',              arch: 'ranged',  r: 1.3, hp: 80,  spd: 6,   dmg: 11, xp: 4, y: 3 },
-  satellite: { name: 'Rogue Satellite',  arch: 'flyer',   r: 1.0, hp: 45,  spd: 9,   dmg: 9,  xp: 3, y: 2.4 },
-  asteroid:  { name: 'Asteroid',         arch: 'charger', r: 1.7, hp: 220, spd: 5,   dmg: 22, xp: 9, y: 0.8 },
+  alien:     { name: 'Opportunist Alien',arch: 'swarmer', r: 0.7, hp: 960, spd: 8,   dmg: 8,  xp: 1, y: 0 },
+  ufo:       { name: 'UFO',              arch: 'ranged',  r: 1.3, hp: 2400, spd: 6,   dmg: 11, xp: 4, y: 3 },
+  satellite: { name: 'Rogue Satellite',  arch: 'flyer',   r: 1.0, hp: 1260, spd: 9,   dmg: 9,  xp: 3, y: 2.4 },
+  asteroid:  { name: 'Asteroid',         arch: 'charger', r: 1.7, hp: 7200, spd: 5,   dmg: 22, xp: 9, y: 0.8 },
   // stage 3
-  imp:       { name: 'Solar Imp',        arch: 'swarmer', r: 0.7, hp: 40,  spd: 9,   dmg: 9,  xp: 1, y: 0.4 },
-  comet:     { name: 'Comet',            arch: 'charger', r: 1.0, hp: 90,  spd: 7,   dmg: 16, xp: 4, y: 1.0 },
-  planetoid: { name: 'Angry Planet',     arch: 'tank',    r: 2.0, hp: 420, spd: 3.5, dmg: 24, xp: 12, y: 1.4 },
-  sunspot:   { name: 'Sunspot',          arch: 'ranged',  r: 1.1, hp: 110, spd: 5,   dmg: 13, xp: 5, y: 1.2 },
+  imp:       { name: 'Solar Imp',        arch: 'swarmer', r: 0.7, hp: 2400, spd: 9,   dmg: 9,  xp: 1, y: 0.4 },
+  comet:     { name: 'Comet',            arch: 'charger', r: 1.0, hp: 4500, spd: 7,   dmg: 16, xp: 4, y: 1.0 },
+  planetoid: { name: 'Angry Planet',     arch: 'tank',    r: 2.0, hp: 21000, spd: 3.5, dmg: 24, xp: 12, y: 1.4 },
+  sunspot:   { name: 'Sunspot',          arch: 'ranged',  r: 1.1, hp: 5700, spd: 5,   dmg: 13, xp: 5, y: 1.2 },
   // stage 4
-  wisp:      { name: 'Entropy Wisp',     arch: 'swarmer', r: 0.7, hp: 60,  spd: 9.5, dmg: 10, xp: 1, y: 0.8 },
-  galaxy:    { name: 'Spiral Galaxy',    arch: 'charger', r: 1.6, hp: 260, spd: 6,   dmg: 20, xp: 7, y: 1.0 },
-  blackhole: { name: 'Black Hole',       arch: 'puller',  r: 1.6, hp: 500, spd: 2.5, dmg: 25, xp: 14, y: 1.6 },
-  quasar:    { name: 'Quasar',           arch: 'ranged',  r: 1.2, hp: 170, spd: 5,   dmg: 15, xp: 6, y: 1.6 },
+  wisp:      { name: 'Entropy Wisp',     arch: 'swarmer', r: 0.7, hp: 3900, spd: 9.5, dmg: 10, xp: 1, y: 0.8 },
+  galaxy:    { name: 'Spiral Galaxy',    arch: 'charger', r: 1.6, hp: 15000, spd: 6,   dmg: 20, xp: 7, y: 1.0 },
+  blackhole: { name: 'Black Hole',       arch: 'puller',  r: 1.6, hp: 27000, spd: 2.5, dmg: 25, xp: 14, y: 1.6 },
+  quasar:    { name: 'Quasar',           arch: 'ranged',  r: 1.2, hp: 9600, spd: 5,   dmg: 15, xp: 6, y: 1.6 },
 };
 
 // dmgScale: on-screen damage/score multiplier. Real IEEE-754 doubles: stage 4 genuinely overflows to Infinity, then NaN.
@@ -45,11 +45,11 @@ export const STAGES = [
 
 // attacks: names used in G.boss.state while attacking. h = visual height, r = collision radius
 export const BOSSES = {
-  gnomezilla: { name: 'GNOMEZILLA',     title: 'LORD OF THE LAWN',               hp: 5200,  r: 4.5, h: 16, y: 0,  attacks: ['stomp','rod','gnomes'] },
-  benjamin:   { name: 'BIG BENJAMIN',   title: 'HE KNOWS WHAT TIME IT IS',       hp: 15000, r: 4.5, h: 22, y: 0,  attacks: ['hands','bong','charge'] },
-  moon:       { name: 'THE MOON',       title: 'SICK OF YOUR TIDES',             hp: 34000, r: 7,   h: 16, y: 8,  attacks: ['bite','tides','craters'] },
-  sun:        { name: 'THE SUN',        title: 'LOCAL STAR. GLOBAL MENACE.',     hp: 70000, r: 8,   h: 20, y: 10, attacks: ['flare','spots','shades'] },
-  heatdeath:  { name: 'THE HEAT DEATH OF THE UNIVERSE', title: 'IT MADE YOUR TEA GO COLD', hp: 150000, r: 8, h: 26, y: 11, attacks: ['freeze','entropy','collapse'] },
+  gnomezilla: { name: 'GNOMEZILLA',     title: 'LORD OF THE LAWN',               hp: 40000,  r: 4.5, h: 16, y: 0,  attacks: ['stomp','rod','gnomes'] },
+  benjamin:   { name: 'BIG BENJAMIN',   title: 'HE KNOWS WHAT TIME IT IS',       hp: 260000, r: 4.5, h: 22, y: 0,  attacks: ['hands','bong','charge'] },
+  moon:       { name: 'THE MOON',       title: 'SICK OF YOUR TIDES',             hp: 480000, r: 7,   h: 16, y: 8,  attacks: ['bite','tides','craters'] },
+  sun:        { name: 'THE SUN',        title: 'LOCAL STAR. GLOBAL MENACE.',     hp: 520000, r: 8,   h: 20, y: 10, attacks: ['flare','spots','shades'] },
+  heatdeath:  { name: 'THE HEAT DEATH OF THE UNIVERSE', title: 'IT MADE YOUR TEA GO COLD', hp: 560000, r: 8, h: 26, y: 11, attacks: ['freeze','entropy','collapse'] },
 };
 
 // Weapons level 1..5, then level 6 = OVERKILL form. shotKinds = G.shots[].kind values this weapon spawns.
@@ -77,11 +77,11 @@ export const START_WEAPON = 'needles';
 export const RANKS = [
   { name: '',                              n: 0,   mult: 1.0,  color: '#ffffff' },
   { name: 'TUTTING',                       n: 25,  mult: 1.1,  color: '#9ff0ff' },
-  { name: 'A BIT CROSS',                   n: 70,  mult: 1.2,  color: '#7dff8a' },
-  { name: 'FULL-NAMING YOU',               n: 150, mult: 1.35, color: '#ffe14d' },
-  { name: 'LIVID',                         n: 260, mult: 1.5,  color: '#ff9a2e' },
-  { name: 'NOT ANGRY, JUST DISAPPOINTED',  n: 400, mult: 1.75, color: '#ff4d4d' },
-  { name: 'MAXIMUM NAN',                   n: 600, mult: 2.5,  color: '#ff3df2' },
+  { name: 'A BIT CROSS',                   n: 80,  mult: 1.2,  color: '#7dff8a' },
+  { name: 'FULL-NAMING YOU',               n: 180, mult: 1.35, color: '#ffe14d' },
+  { name: 'LIVID',                         n: 320, mult: 1.5,  color: '#ff9a2e' },
+  { name: 'NOT ANGRY, JUST DISAPPOINTED',  n: 520, mult: 1.75, color: '#ff4d4d' },
+  { name: 'MAXIMUM NAN',                   n: 800, mult: 2.5,  color: '#ff3df2' },
 ];
 // Ultimate title per stage (event 'ult' carries variant = stage index)
 export const ULTS = ['TEA TIME', 'HIGH TEA', 'EARL GREY GOOSE', 'SOLAR STEEP', 'THE LAST CUPPA'];
