@@ -30,7 +30,7 @@ const VERT = /* glsl */`
       float u = q.x * .5 + .5; vec3 p = mix(va.xyz, vb.xyz, u) + side * q.y * half_ + d * q.x * half_ * (mode == 1 ? .5 : 0.);
       vQ = vec2(max(L / max(half_, 1e-3), 1.), L); vL = vec2(-.6, .8); gl_Position = projectionMatrix * vec4(p, 1.);
     } else {
-      vec4 m = viewMatrix * vec4(bend(c), 1.);
+      vec4 m = viewMatrix * vec4(bend(c), 1.); if (i5.x < 10.5) s = min(s, max(-m.z, 0.) * .14);     // nothing small may fill the lens
       if (mode == 4) { vec3 upv = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); m.xyz += vec3(1., 0., 0.) * q.x * s + upv * (q.y + 1.) * s * i6.y; vL = vec2(-.6, .8); }
       else { vec2 r = vec2(cr * q.x - sr * q.y, sr * q.x + cr * q.y); m.xy += r * s; vL = vec2(cr * -.6 + sr * .8, -sr * -.6 + cr * .8); if (i5.x > 10.5 && i5.x < 11.5 && s > 2.5) m.xyz *= 1. - min(s * .9 / length(m.xyz), .4); }     // big bursts slide toward the lens so the floor never slices them
       gl_Position = projectionMatrix * m;
