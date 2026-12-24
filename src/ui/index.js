@@ -6,6 +6,7 @@ import { createHud } from './hud.js';
 import { createCine } from './cine.js';
 import { createLevelUp } from './levelup.js';
 import { createScreens } from './screens.js';
+import { drawLogo } from './logo.js';
 export { drawLogo, LOGO_W, LOGO_H } from './logo.js';
 export { drawNan } from './art.js';
 
@@ -22,7 +23,7 @@ export function createUI(app) {
     else {
       const bw = Math.min(820, VW * 0.42); Object.assign(L, { lvl: { x: 78, y: 30, k: 1 }, score: { x: VW - 40 - (tch ? 96 : 0), y: 104, k: 1, max: VW / 2 - bw / 2 - 90 - (tch ? 96 : 0) }, top: { x: VW / 2, y: 74, w: Math.min(560, VW * 0.3), k: 1 }, boss: { x: VW / 2 + 26, y: 84, w: bw, k: 1 }, max: { x: VW / 2, y: 188, k: 1 }, combo: { x: VW - 44, y: 330, k: 1 }, pause: { x: VW - 62, y: 88, r: 40 }, stick: { x: 230, y: 1080 - 230, r: 120 } });
       if (tch) Object.assign(L, { hp: { x: 26, y: 78, k: 0.94, w: 380 }, slot: { x: 34, y: 276, s: 66, ps: 46, up: 1 }, tea: { x: VW - 180, y: 1080 - 178, k: 1.3 }, boost: { x: VW - 420, y: 1080 - 116, k: 1.4 }, tag: { x: VW - 24, y: 1080 - 372, k: 1.1 }, sub: { x: VW / 2, y: 1080 - 76, w: 900 } });
-      else { Object.assign(L, { hp: { x: 34, y: 1080 - 190, k: 1, w: 400 }, slot: { x: 44, y: 1080 - 266, s: 72, ps: 48, up: -1 }, tea: { x: VW - 138, y: 1080 - 134, k: 1 }, boost: { x: VW - 318, y: 1080 - 116, k: 1 }, tag: { x: VW - 30, y: 1080 - 290, k: 1 } }); const l = 34 + 150 + 400, r = VW - 318 - 60, room = Math.min(VW / 2 - l, r - VW / 2) * 2 - 30; L.sub = room > 600 ? { x: VW / 2, y: 1080 - 78, w: Math.min(900, room) } : r - l > 420 ? { x: (l + r) / 2, y: 1080 - 78, w: r - l - 30 } : { x: VW / 2, y: 1080 - 400, w: VW * 0.6 }; }
+      else { Object.assign(L, { hp: { x: 34, y: 1080 - 190, k: 1, w: 400 }, slot: { x: 44, y: 1080 - 284, s: 70, ps: 46, up: -1 }, tea: { x: VW - 138, y: 1080 - 134, k: 1 }, boost: { x: VW - 318, y: 1080 - 116, k: 1 }, tag: { x: VW - 30, y: 1080 - 290, k: 1 } }); const l = 34 + 150 + 400, r = VW - 318 - 60, room = Math.min(VW / 2 - l, r - VW / 2) * 2 - 30; L.sub = room > 600 ? { x: VW / 2, y: 1080 - 78, w: Math.min(900, room) } : r - l > 420 ? { x: (l + r) / 2, y: 1080 - 78, w: r - l - 30 } : { x: VW / 2, y: 1080 - 400, w: VW * 0.6 }; }
     }
   }
   const inPlay = () => app.G.mode === 'playing' && !app.paused; const cineSkip = () => (app.G.mode === 'intro' || app.G.mode === 'bossIntro') && !app.paused;
@@ -34,7 +35,7 @@ export function createUI(app) {
     const p = L.pause; const e = spr('pb' + p.r, p.r * 2, p.r * 2, 8, (x) => { const r = p.r; rr(x, 4, 4, r * 2 - 8, r * 2 - 8, 12); inked(x, YEL, 6); x.fillStyle = INK; x.fillRect(r * 0.62, r * 0.55, r * 0.26, r * 0.9); x.fillRect(r * 1.12, r * 0.55, r * 0.26, r * 0.9); }); blit(c, e, p.x, p.y);
   }
   return {
-    ui,
+    ui, drawLogo,
     update(view) {
       ui.G = view.G; ui.t = view.t; layout(view); const dt = app.paused ? 0 : view.dt; if (view.reset) { dmg.reset(); ui.pick = -1; stick.on = false; stick.id = -1; }
       if (app.settings.dmgNumbers !== false) { for (const e of view.events) if (e.type === 'hit') dmg.add(e); } if (view.G.mode === 'bossIntro' || view.G.mode === 'title') dmg.reset(); dmg.update(dt); hud.update(view, dt); cine.update(view, dt); lvl.update(view, dt); menu.update(view, view.dt);
