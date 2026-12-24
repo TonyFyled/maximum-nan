@@ -8,7 +8,7 @@ It's Tuesday, 3:02pm. Nan sits down with a cup of tea and it's cold. She gets on
 
 Every time a boss goes down, Nan grows and the world shrinks around her. She starts at 5 ft 1. By the end she's bigger than everything.
 
-**[Play it](https://tonyfyled.github.io/maximum-nan/)** · or download [`play/maximum-nan.html`](play/maximum-nan.html) and double-click it
+**[Play it](https://maximum-nan.vercel.app)** · or download [`play/maximum-nan.html`](play/maximum-nan.html) and double-click it
 
 | | | |
 |---|---|---|
