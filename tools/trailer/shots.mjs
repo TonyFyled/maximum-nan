@@ -6,7 +6,7 @@
 import { introCuts } from '../../src/core/introClock.js';
 export const FPS = 60;
 // boss intros: `whole` runs all three lines, `beat` starts exactly on the boss's own close-up and leaves before Nan replies
-const fr = (t) => Math.ceil(t * FPS - 1e-6);
+const fr = (t) => Math.floor(t * FPS + 1e-6) + 1;                  // first frame strictly past t
 const whole = (id) => ({ dur: (fr(introCuts(id)[3]) - 2) / FPS });
 const beat = (id) => ({ pre: fr(introCuts(id)[1]) - 1, dur: (fr(introCuts(id)[2]) - fr(introCuts(id)[1]) - 1) / FPS });
 const boss = (a) => `const b=g.app.G.boss,p=g.app.G.player;b.x=0;b.z=-13;p.x=2;p.z=9;b.bag=['${a}'];b.state='idle';b.t=0;b.dur=0.05;`;
