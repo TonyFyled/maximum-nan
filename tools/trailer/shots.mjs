@@ -8,37 +8,37 @@ const boss = (a) => `const b=g.app.G.boss;b.bag=['${a}'];b.state='idle';b.t=0;b.
 const G = { god: true, autoLevel: false };
 export const SHOTS = [
   // ---- cold open: silence, tea, menace
-  { id: '01-cold', sim: { seed: 7, startAt: 'intro', stage: 0 }, dur: 6.9, fadeIn: 0.5, music: 'title', intensity: 0 },
-  { id: '02-card1', sim: { seed: 7, startAt: 'title' }, dur: 1.5, say: [{ at: 0.05, id: 'tr1' }], mute: ['say'], music: 0, intensity: 0.4, cards: [{ at: 0, dur: 1.5, kind: 'black', text: 'THIS TUESDAY', size: 230 }] },
-  { id: '03-gnomes', sim: { ...G, seed: 11, stage: 0, startAt: 'playing', stageT: 60, prewarm: 9, weapons: [['needles', 4], ['handbag', 4]] }, dur: 1.4, mute: ['say'], music: 0, intensity: 0.7 },
-  { id: '04-card2', sim: { seed: 7, startAt: 'title' }, dur: 2.1, say: [{ at: 0.05, id: 'tr2' }], mute: ['say'], music: 0, intensity: 0.4, cards: [{ at: 0, dur: 2.1, kind: 'black', text: "ONE WOMAN'S TEA|WENT COLD", size: 190, fills: ['#fff6e0', '#2ee6ff'] }] },
-  { id: '05-city0', sim: { ...G, seed: 5, stage: 1, startAt: 'playing', stageT: 60, prewarm: 9, weapons: [['teapot', 5], ['doily', 4]] }, dur: 1.4, mute: ['say'], music: 0, intensity: 0.8 },
-  { id: '06-card3', sim: { seed: 7, startAt: 'title' }, dur: 1.9, say: [{ at: 0.05, id: 'tr3' }], mute: ['say'], music: 0, intensity: 0.5, cards: [{ at: 0, dur: 1.9, kind: 'black', text: 'THE UNIVERSE|WILL PAY', size: 220, fills: ['#fff6e0', '#ff2e88'] }] },
-  { id: '07-title', sim: { seed: 7, startAt: 'title' }, dur: 2.6, say: [{ at: 0.1, id: 'title' }], mute: ['say'], music: 0, intensity: 1, hideUI: true, cards: [{ at: 0, dur: 2.6, kind: 'logo', text: '', dim: 0.15, y: 540 }] },
+  { id: '01-cold', sim: { seed: 7, startAt: 'intro', stage: 0 }, dur: 6.9, fadeIn: 0.5, music: 'intro', intensity: 0 },
+  { id: '02-card1', sim: { seed: 7, startAt: 'title' }, dur: 1.5, say: [{ at: 0.05, id: 'tr1' }], mute: ['say'], music: 'none', intensity: 0.4, cards: [{ at: 0, dur: 1.5, kind: 'black', text: 'THIS TUESDAY', size: 230 }] },
+  { id: '03-gnomes', sim: { ...G, seed: 11, stage: 0, startAt: 'playing', stageT: 60, prewarm: 9, weapons: [['needles', 4], ['handbag', 4]] }, dur: 1.4, mute: ['say'], music: 'stage0:A', intensity: 0.7 },
+  { id: '04-card2', sim: { seed: 7, startAt: 'title' }, dur: 2.1, say: [{ at: 0.05, id: 'tr2' }], mute: ['say'], music: 'stage0:A', intensity: 0.4, cards: [{ at: 0, dur: 2.1, kind: 'black', text: "ONE WOMAN'S TEA|WENT COLD", size: 190, fills: ['#fff6e0', '#2ee6ff'] }] },
+  { id: '05-city0', sim: { ...G, seed: 5, stage: 1, startAt: 'playing', stageT: 60, prewarm: 9, weapons: [['teapot', 5], ['doily', 4]] }, dur: 1.4, mute: ['say'], music: 'stage0:A', intensity: 0.8 },
+  { id: '06-card3', sim: { seed: 7, startAt: 'title' }, dur: 1.9, say: [{ at: 0.05, id: 'tr3' }], mute: ['say'], music: 'none', intensity: 0.5, cards: [{ at: 0, dur: 1.9, kind: 'black', text: 'THE UNIVERSE|WILL PAY', size: 220, fills: ['#fff6e0', '#ff2e88'] }] },
+  { id: '07-title', sim: { seed: 7, startAt: 'title' }, dur: 2.6, say: [{ at: 0.1, id: 'title' }], mute: ['say'], music: 'stage0:A3', intensity: 1, hideUI: true, cards: [{ at: 0, dur: 2.6, kind: 'logo', text: '', dim: 0.15, y: 540 }] },
   // ---- stage 1
-  { id: '08-lawn', sim: { ...G, seed: 21, stage: 0, startAt: 'playing', stageT: 55, prewarm: 10, weapons: [['needles', 5], ['handbag', 5], ['cats', 3]], combo: 150 }, dur: 4.2, music: 0, intensity: 0.9 },
-  { id: '09-gnomezilla', sim: { seed: 21, stage: 0, startAt: 'bossIntro' }, dur: 5.5, music: 'boss0', intensity: 0.8 },
-  { id: '10-gnomefight', sim: { ...G, seed: 21, stage: 0, startAt: 'boss', prewarm: 4, weapons: [['needles', 5], ['handbag', 5], ['cats', 4]] }, setup: boss('stomp'), dur: 2.8, music: 'boss0', intensity: 1 },
-  { id: '11-grow', sim: { seed: 21, stage: 0, startAt: 'scaleUp' }, dur: 4.2, music: 1, intensity: 0.8 },
+  { id: '08-lawn', sim: { ...G, seed: 21, stage: 0, startAt: 'playing', stageT: 55, prewarm: 10, weapons: [['needles', 5], ['handbag', 5], ['cats', 3]], combo: 150 }, dur: 4.2, music: 'stage0:A3', intensity: 0.9 },
+  { id: '09-gnomezilla', sim: { seed: 21, stage: 0, startAt: 'bossIntro' }, dur: 5.5, music: 'boss0:H', intensity: 0.8 },
+  { id: '10-gnomefight', sim: { ...G, seed: 21, stage: 0, startAt: 'boss', prewarm: 4, weapons: [['needles', 5], ['handbag', 5], ['cats', 4]] }, setup: boss('stomp'), dur: 2.8, music: 'boss0:H', intensity: 1 },
+  { id: '11-grow', sim: { seed: 21, stage: 0, startAt: 'scaleUp' }, dur: 4.2, music: 'stage1:V', intensity: 0.8 },
   // ---- stage 2
-  { id: '12-city', sim: { ...G, seed: 31, stage: 1, startAt: 'playing', stageT: 62, prewarm: 10, weapons: [['teapot', 5], ['doily', 5], ['needles', 5]], combo: 260 }, dur: 3.8, mute: ['stage'], music: 1, intensity: 0.95 },
-  { id: '13-benjamin', sim: { seed: 31, stage: 1, startAt: 'bossIntro' }, pre: 114, dur: 1.8, music: 'boss1', intensity: 0.9 },
-  { id: '14-bong', sim: { ...G, seed: 31, stage: 1, startAt: 'boss', prewarm: 3, weapons: [['teapot', 5], ['doily', 5]] }, setup: boss('bong'), dur: 3.0, music: 'boss1', intensity: 1 },
+  { id: '12-city', sim: { ...G, seed: 31, stage: 1, startAt: 'playing', stageT: 62, prewarm: 10, weapons: [['teapot', 5], ['doily', 5], ['needles', 5]], combo: 260 }, dur: 3.8, mute: ['stage'], music: 'stage1:Ch2', intensity: 0.95 },
+  { id: '13-benjamin', sim: { seed: 31, stage: 1, startAt: 'bossIntro' }, pre: 114, dur: 1.8, music: 'boss1:H2', intensity: 0.9 },
+  { id: '14-bong', sim: { ...G, seed: 31, stage: 1, startAt: 'boss', prewarm: 3, weapons: [['teapot', 5], ['doily', 5]] }, setup: boss('bong'), dur: 3.0, music: 'boss1:H2', intensity: 1 },
   // ---- stage 3
-  { id: '15-earth', sim: { ...G, seed: 41, stage: 2, startAt: 'playing', stageT: 62, prewarm: 10, weapons: [['yarn', 5], ['bingo', 5], ['dentures', 5]], combo: 400 }, dur: 3.6, music: 2, intensity: 0.95 },
-  { id: '16-moon', sim: { seed: 41, stage: 2, startAt: 'bossIntro' }, pre: 114, dur: 1.9, music: 'boss2', intensity: 0.9 },
-  { id: '17-bite', sim: { ...G, seed: 41, stage: 2, startAt: 'boss', prewarm: 3, weapons: [['yarn', 5], ['dentures', 5], ['needles', 5]] }, setup: boss('bite'), dur: 2.8, music: 'boss2', intensity: 1 },
+  { id: '15-earth', sim: { ...G, seed: 41, stage: 2, startAt: 'playing', stageT: 62, prewarm: 10, weapons: [['yarn', 5], ['bingo', 5], ['dentures', 5]], combo: 400 }, dur: 3.6, music: 'stage2:A2', intensity: 0.95 },
+  { id: '16-moon', sim: { seed: 41, stage: 2, startAt: 'bossIntro' }, pre: 114, dur: 1.9, music: 'stage2:A2', intensity: 0.9 },
+  { id: '17-bite', sim: { ...G, seed: 41, stage: 2, startAt: 'boss', prewarm: 3, weapons: [['yarn', 5], ['dentures', 5], ['needles', 5]] }, setup: boss('bite'), dur: 2.8, music: 'stage2:A2', intensity: 1 },
   // ---- overkill
-  { id: '18-overkill', sim: { seed: 52, stage: 3, startAt: 'levelup', god: true, weapons: [['cats', 5], ['teapot', 4]] }, setup: "const G=g.app.G;const i=G.choices.findIndex(c=>c.overkill);if(i>=0){const c=G.choices.splice(i,1)[0];G.choices.splice(1,0,c);}", each: 'inp.pick=(t>1.45&&t<1.5)?1:-1;', dur: 2.4, music: 3, intensity: 0.6 },
-  { id: '19-cats', sim: { ...G, seed: 52, stage: 3, startAt: 'playing', stageT: 62, prewarm: 10, weapons: [['cats', 6], ['dentures', 5]], combo: 400 }, dur: 3.4, music: 3, intensity: 1 },
-  { id: '20-sun', sim: { seed: 52, stage: 3, startAt: 'bossIntro' }, pre: 114, dur: 1.9, music: 'boss3', intensity: 0.9 },
-  { id: '21-shades', sim: { ...G, seed: 52, stage: 3, startAt: 'boss', prewarm: 3, weapons: [['cats', 5], ['needles', 5]] }, setup: boss('shades'), pre: 40, dur: 3.2, music: 'boss3', intensity: 1 },
+  { id: '18-overkill', sim: { seed: 52, stage: 3, startAt: 'levelup', god: true, weapons: [['cats', 5], ['teapot', 4]] }, setup: "const G=g.app.G;const i=G.choices.findIndex(c=>c.overkill);if(i>=0){const c=G.choices.splice(i,1)[0];G.choices.splice(1,0,c);}", each: 'inp.pick=(t>1.45&&t<1.5)?1:-1;', dur: 2.4, music: 'stage3:A', intensity: 0.6 },
+  { id: '19-cats', sim: { ...G, seed: 52, stage: 3, startAt: 'playing', stageT: 62, prewarm: 10, weapons: [['cats', 6], ['dentures', 5]], combo: 400 }, dur: 3.4, music: 'stage3:A2', intensity: 1 },
+  { id: '20-sun', sim: { seed: 52, stage: 3, startAt: 'bossIntro' }, pre: 114, dur: 1.9, music: 'stage3:A2', intensity: 0.9 },
+  { id: '21-shades', sim: { ...G, seed: 52, stage: 3, startAt: 'boss', prewarm: 3, weapons: [['cats', 5], ['needles', 5]] }, setup: boss('shades'), pre: 40, dur: 3.2, music: 'stage3:A2', intensity: 1 },
   // ---- the ultimate
-  { id: '22-ult', sim: { ...G, seed: 21, stage: 1, startAt: 'playing', stageT: 70, prewarm: 12, ult: 1, weapons: [['needles', 5], ['handbag', 5]] }, acts: [{ at: 0.25, input: { ult: true } }], dur: 4.9, music: 1, intensity: 1 },
+  { id: '22-ult', sim: { ...G, seed: 21, stage: 1, startAt: 'playing', stageT: 70, prewarm: 12, ult: 1, weapons: [['needles', 5], ['handbag', 5]] }, acts: [{ at: 0.25, input: { ult: true } }], dur: 4.9, music: 'stage3:A2', intensity: 1 },
   // ---- finale
-  { id: '23-heatdeath', sim: { seed: 61, stage: 4, startAt: 'bossIntro' }, dur: 5.5, music: 'boss4', intensity: 0.7 },
-  { id: '24-danmaku', sim: { ...G, seed: 61, stage: 4, startAt: 'boss', prewarm: 4, weapons: [['needles', 6], ['yarn', 6], ['cats', 5]], maxNan: 10 }, setup: 'const b=g.app.G.boss;b.hp=b.maxHp*0.31;' + boss('entropy'), dur: 4.4, music: 'boss4', intensity: 1 },
-  { id: '25-nan', sim: { ...G, seed: 61, stage: 4, startAt: 'boss', prewarm: 4, weapons: [['needles', 6], ['yarn', 6]], maxNan: 10 }, setup: 'const b=g.app.G.boss;b.hp=b.maxHp*0.02;b.phase=2;g.app.G.score=1.2e308;', each: 'const b=g.app.G.boss;if(b&&t>0.5&&b.hp>1)b.hp=Math.min(b.hp,1);', dur: 4.4, music: 'boss4', intensity: 1 },
+  { id: '23-heatdeath', sim: { seed: 61, stage: 4, startAt: 'bossIntro' }, dur: 5.5, music: 'boss4:H', intensity: 0.7 },
+  { id: '24-danmaku', sim: { ...G, seed: 61, stage: 4, startAt: 'boss', prewarm: 4, weapons: [['needles', 6], ['yarn', 6], ['cats', 5]], maxNan: 10 }, setup: 'const b=g.app.G.boss;b.hp=b.maxHp*0.31;' + boss('entropy'), dur: 4.4, music: 'boss4:H2', intensity: 1 },
+  { id: '25-nan', sim: { ...G, seed: 61, stage: 4, startAt: 'boss', prewarm: 4, weapons: [['needles', 6], ['yarn', 6]], maxNan: 10 }, setup: 'const b=g.app.G.boss;b.hp=b.maxHp*0.02;b.phase=2;g.app.G.score=1.2e308;', each: 'const b=g.app.G.boss;if(b&&t>0.5&&b.hp>1)b.hp=Math.min(b.hp,1);', dur: 4.4, music: 'boss4:N', intensity: 1 },
   // ---- the end
-  { id: '26-end', sim: { seed: 61, stage: 4, startAt: 'victory' }, pre: 60, dur: 8.4, hideUI: true, fadeOut: 0.6, music: 'victory', intensity: 0.5, cards: [{ at: 3.0, dur: 5.4, kind: 'logo', text: 'FREE. IN YOUR BROWSER. NO DOWNLOADS.', sub: 'Every model, note and explosion is made of code.', dim: 0.45, y: 420 }] },
+  { id: '26-end', sim: { seed: 61, stage: 4, startAt: 'victory' }, pre: 60, dur: 8.4, hideUI: true, fadeOut: 0.6, music: 'victory:A', intensity: 0.5, cards: [{ at: 3.0, dur: 5.4, kind: 'logo', text: 'FREE. IN YOUR BROWSER. NO DOWNLOADS.', sub: 'Every model, note and explosion is made of code.', dim: 0.45, y: 420 }] },
 ];
