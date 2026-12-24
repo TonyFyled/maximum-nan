@@ -23,15 +23,15 @@ export const ENEMIES = {
   satellite: { name: 'Rogue Satellite',  arch: 'flyer',   r: 1.0, hp: 1260, spd: 9,   dmg: 9,  xp: 3, y: 2.4 },
   asteroid:  { name: 'Asteroid',         arch: 'charger', r: 1.7, hp: 7200, spd: 5,   dmg: 22, xp: 9, y: 0.8 },
   // stage 3
-  imp:       { name: 'Solar Imp',        arch: 'swarmer', r: 0.7, hp: 2400, spd: 9,   dmg: 9,  xp: 1, y: 0.4 },
-  comet:     { name: 'Comet',            arch: 'charger', r: 1.0, hp: 4500, spd: 7,   dmg: 16, xp: 4, y: 1.0 },
-  planetoid: { name: 'Angry Planet',     arch: 'tank',    r: 2.0, hp: 21000, spd: 3.5, dmg: 24, xp: 12, y: 1.4 },
-  sunspot:   { name: 'Sunspot',          arch: 'ranged',  r: 1.1, hp: 5700, spd: 5,   dmg: 13, xp: 5, y: 1.2 },
+  imp:       { name: 'Solar Imp',        arch: 'swarmer', r: 0.7, hp: 2400, spd: 9,   dmg: 8,  xp: 1, y: 0.4 },
+  comet:     { name: 'Comet',            arch: 'charger', r: 1.0, hp: 4500, spd: 7,   dmg: 12, xp: 4, y: 1.0 },
+  planetoid: { name: 'Angry Planet',     arch: 'tank',    r: 2.0, hp: 21000, spd: 3.5, dmg: 17, xp: 12, y: 1.4 },
+  sunspot:   { name: 'Sunspot',          arch: 'ranged',  r: 1.1, hp: 5700, spd: 5,   dmg: 10, xp: 5, y: 1.2 },
   // stage 4
-  wisp:      { name: 'Entropy Wisp',     arch: 'swarmer', r: 0.7, hp: 3900, spd: 9.5, dmg: 10, xp: 1, y: 0.8 },
-  galaxy:    { name: 'Spiral Galaxy',    arch: 'charger', r: 1.6, hp: 15000, spd: 6,   dmg: 20, xp: 7, y: 1.0 },
-  blackhole: { name: 'Black Hole',       arch: 'puller',  r: 1.6, hp: 27000, spd: 2.5, dmg: 25, xp: 14, y: 1.6 },
-  quasar:    { name: 'Quasar',           arch: 'ranged',  r: 1.2, hp: 9600, spd: 5,   dmg: 15, xp: 6, y: 1.6 },
+  wisp:      { name: 'Entropy Wisp',     arch: 'swarmer', r: 0.7, hp: 3900, spd: 9.5, dmg: 9, xp: 1, y: 0.8 },
+  galaxy:    { name: 'Spiral Galaxy',    arch: 'charger', r: 1.6, hp: 15000, spd: 6,   dmg: 16, xp: 7, y: 1.0 },
+  blackhole: { name: 'Black Hole',       arch: 'puller',  r: 1.6, hp: 27000, spd: 2.5, dmg: 19, xp: 14, y: 1.6 },
+  quasar:    { name: 'Quasar',           arch: 'ranged',  r: 1.2, hp: 9600, spd: 5,   dmg: 13, xp: 6, y: 1.6 },
 };
 
 // dmgScale: on-screen damage/score multiplier. Real IEEE-754 doubles: stage 4 genuinely overflows to Infinity, then NaN.
