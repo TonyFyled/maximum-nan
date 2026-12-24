@@ -3,7 +3,14 @@ const clear = 'for (const e of G.enemies) e.alive = false; for (const e of G.pic
 const title = { startAt: 'title' }, play = (o = {}) => ({ startAt: 'playing', god: true, ...o });
 const hero = [2.6, 1.9, 5.2, 0, 1.45, 0, 38], close = [0.5, 2.2, 3.1, 0, 1.95, 0, 28];
 const at = (n, sim, t, cam) => ({ n: n + ' ' + t, sim, f: Math.round(t * 60), cam });
+// every enemy on its own tile: pin one instance in front of the camera and tick its clock
+const FOES = ['gnome', 'pigeon', 'flamingo', 'bin', 'taxi', 'heli', 'tank', 'bus', 'alien', 'ufo', 'satellite', 'asteroid', 'imp', 'comet', 'planetoid', 'sunspot', 'wisp', 'galaxy', 'blackhole', 'quasar'];
+const pin = (type, o = {}) => `G.player.y = -60; const D = window.__E || (window.__E = {}); G.enemies.forEach((e, j) => { e.alive = j < 1; }); const e = G.enemies[0]; Object.assign(e, { type: '${type}', uid: 3, x: 0, z: ${o.z ?? 0}, y: ${o.y ?? 'e.y'}, rot: ${o.rot ?? 0.45}, scale: ${o.scale ?? 1}, elite: ${!!o.elite}, spawnT: 1, vx: 0, vz: 5, state: '${o.state ?? ''}', flash: ${o.flash ?? 0}, t: i / 60 + 1 });`;
+const Y = { pigeon: 1.6, heli: 3.2, ufo: 3, satellite: 2.4, asteroid: .8, imp: .4, comet: 1, planetoid: 1.4, sunspot: 1.2, wisp: .8, galaxy: 1, blackhole: 1.6, quasar: 1.6 };
+const SZ = { gnome: 1, pigeon: .9, flamingo: 1.3, bin: 1.3, taxi: 1.1, heli: 1.4, tank: 1.3, bus: 1.8, alien: 1, ufo: 1.5, satellite: 1.5, asteroid: 1.8, imp: 1, comet: 1.5, planetoid: 2.1, sunspot: 1.3, wisp: 1, galaxy: 1.8, blackhole: 1.9, quasar: 1.7 };
+const foeShots = (dirY, dirZ, o = {}) => FOES.map((f) => { const y = (Y[f] || 0) + SZ[f] * .85 * (o.k ?? 1), d = SZ[f] * 4.6; return { n: f, sim: { startAt: 'title' }, pre: pin(f, { y: Y[f] || 0, ...o }), f: o.f ?? 14, cam: [0, y + d * dirY, d * dirZ, 0, y, 0, 34] }; });
 export const SETS = {
+  foes: foeShots(.35, .94), foesTop: foeShots(.8, .6), foesBack: foeShots(.5, -.86), foesWind: foeShots(.5, .86, { state: 'windup', f: 40 }), foesCharge: foeShots(.5, .86, { state: 'charge', rot: 1.1, f: 40 }), foesElite: foeShots(.5, .86, { elite: true, scale: 1.8, k: 1.9 }),
   nan: [
     { n: 'front', sim: title, f: 60, cam: [0.8, 2.4, 6, 0, 1.4, 0, 36] },
     { n: 'side', sim: title, f: 60, cam: [6, 2.4, 0, 0, 1.4, 0, 36] },
