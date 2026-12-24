@@ -27,7 +27,7 @@ export function updateEnemies(G, dt) {
     if (e.mode === 1) {                                                                   // marching in formation
       wx = e.sx * e.spd; wz = e.sz * e.spd; k = 20; face = false; if ((e.st -= dt) <= 0) { e.mode = 0; e.state = ''; e.spd = e.d.spd * S.rng.range(0.84, 1.16); e.cd = 1.5; }
     } else {
-      if (d > 45 && !e.elite && e.t > 3 && !passive && !G.boss) { recycle(G, e); dx = p.x - e.x; dz = p.z - e.z; d = len(dx, dz) || 1; }
+      if (!e.elite && e.t > 2.5 && !passive && !G.boss && (dx > 31 || dx < -31 || dz > 30 || dz < -21)) { recycle(G, e); dx = p.x - e.x; dz = p.z - e.z; d = len(dx, dz) || 1; }
       const nx = dx / d, nz = dz / d;
       switch (arch) {
         case 'swarmer': { const f = d > 5 ? e.flank * Math.min(1, d / 16) : 0, hop = 0.82 + 0.3 * Math.sin(e.t * 7 + e.ph); wx = (nx + nz * f) * e.spd * hop; wz = (nz - nx * f) * e.spd * hop; break; }
@@ -63,10 +63,16 @@ export function updateEnemies(G, dt) {
   }
   G.enemiesAlive = alive;
 }
-/** left behind? Reappear ahead of her, off-screen. New uid so renderers treat it as a new body. */
+/** left behind? Reappear ahead of her, just off-screen. New uid so renderers treat it as a new body. */
 function recycle(G, e) {
-  const S = G._, p = G.player, v = len(p.vx, p.vz), a = (v > 3 ? Math.atan2(p.vx, p.vz) : S.rng() * TAU) + S.rng.range(-1.3, 1.3), r = S.rng.range(27, 33); if (e.zone) { e.zone.dead = true; e.zone = null; }
-  e.x = p.x + Math.sin(a) * r; e.z = p.z + Math.cos(a) * r; const l = len(e.x, e.z), R = G.arenaR + 8; if (l > R) { e.x *= R / l; e.z *= R / l; } e.uid = S.uid++; e.spawnT = 0; e.t = 0; e.state = ''; e.vx = e.vz = e.kx = e.kz = 0; e.cd = 1.2;
+  const S = G._, p = G.player, v = len(p.vx, p.vz), q = around(G, (v > 3 ? Math.atan2(p.vx, p.vz) : S.rng() * TAU) + S.rng.range(-1.5, 1.5), S.rng.range(26, 31)); if (e.zone) { e.zone.dead = true; e.zone = null; }
+  e.x = q.x; e.z = q.z; e.uid = S.uid++; e.spawnT = 0; e.t = 0; e.state = ''; e.vx = e.vz = e.kx = e.kz = 0; e.cd = 1.2;
+}
+const P = { x: 0, z: 0 };
+/** a point about `r` from Nan at angle a, squashed to hug the edge of what the gameplay camera sees (it looks from +z, so the near side is much closer), nudged back inside the slightly padded arena. Returns a shared object. */
+export function around(G, a, r) {
+  const p = G.player, R = G.arenaR + 9, s = Math.sin(a), c = Math.cos(a), k = 1 - 0.36 * Math.max(0, c); let x = p.x + s * r * 0.95, z = p.z + c * r * k; const l = len(x, z);
+  if (l > R) { x *= R / l; z *= R / l; if (len(x - p.x, z - p.z) < 16) { x = p.x - s * r * 0.95; z = p.z - c * r * (1 - 0.36 * Math.max(0, -c)); } } P.x = x; P.z = z; return P;
 }
 
 // ---------- enemy bullets ----------

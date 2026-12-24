@@ -2,7 +2,7 @@
 import { ENEMIES } from '../core/data.js';
 import { TAU, clamp } from '../core/rng.js';
 import { len, addZone } from './ctx.js';
-import { spawnEnemy, march } from './enemies.js';
+import { spawnEnemy, march, around } from './enemies.js';
 
 // [stage progress 0..1, target alive]
 const POP0 = [[0, 16], [0.1, 34], [0.25, 85], [0.45, 180], [0.62, 270], [0.85, 340], [1, 370]];
@@ -21,10 +21,6 @@ function pickType(G, u) {
   for (let i = 0; i < 4; i++) { const a = ENEMIES[F[i]].arch; w[i] = (G.stage || G.loop ? u + 0.06 : u) >= UNLOCK[i] && (S.count[F[i]] || 0) < CAP[a] ? WEIGHT[a] : 0; if (i > 0 && w[i]) w[i] *= 0.8 + u * 0.7; sum += w[i]; }
   let q = S.rng() * sum; for (let i = 0; i < 4; i++) if ((q -= w[i]) <= 0) return F[i]; return F[0];
 }
-/** spawn point on a ring around Nan, nudged back inside the (slightly padded) arena */
-const P = { x: 0, z: 0 };
-export function around(G, a, r) { const p = G.player, R = G.arenaR + 9; let x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; const l = len(x, z); if (l > R) { x *= R / l; z *= R / l; if (len(x - p.x, z - p.z) < 17) { x = p.x - Math.sin(a) * r; z = p.z - Math.cos(a) * r; } } P.x = x; P.z = z; return P; }
-
 /** scatter a ready-made crowd (used when a sim is created mid-stage) */
 export function populate(G, n) {
   const S = G._, u = clamp(G.stageT / G.stageDef.dur, 0, 1); for (let i = 0; i < n && S.en.n > 20; i++) { const a = S.rng() * TAU, { x, z } = around(G, a, 9 + 27 * Math.sqrt(S.rng())); const e = spawnEnemy(G, pickType(G, u), x, z); if (e) { e.spawnT = 1; e.t = S.rng() * 4; } }
