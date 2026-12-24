@@ -1,0 +1,2 @@
+import * as THREE from 'three'; import { toon, ink } from '../materials.js'; import { sph, merge } from '../geo.js';
+export function createBosses({ scene }) { const g = merge([sph(1, '#c6f')]); const m = new THREE.Group(); m.add(new THREE.Mesh(g, toon({ vertexColors: true })), new THREE.Mesh(g, ink({ thick: 0.01 }))); scene.add(m); return { update({ G }) { const b = G.boss; m.visible = !!b; if (b) { m.position.set(b.x, b.y || b.h / 2, b.z); m.scale.setScalar(b.h / 2); } } }; }

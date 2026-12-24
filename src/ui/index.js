@@ -1,0 +1,1 @@
+export function createUI(app) { return { draw(c, { G, H }) { const s = H / 1080; c.font = `${40 * s}px Bangers`; c.fillStyle = '#fff'; c.fillText(`${G.mode}  hp ${G.player.hp | 0}  kills ${G.stats.kills}  score ${G.score}`, 30 * s, 60 * s); }, key(e) { if (e.code === 'Enter' && app.G.mode === 'title') { app.start(); return true; } } }; }

@@ -1,0 +1,2 @@
+import * as THREE from 'three'; import { toon } from '../materials.js'; import { box, merge } from '../geo.js';
+export function createWorld({ scene, renderer }) { renderer.setClearColor(0x6a4fb0); const g = new THREE.PlaneGeometry(300, 300, 80, 80); g.rotateX(-Math.PI / 2); scene.add(new THREE.Mesh(g, toon({ color: 0x4caf50 }))); const m = new THREE.Mesh(merge([box(3, 3, 3, '#d84').at(12, 1.5, -12), box(4, 6, 4, '#48d').at(-14, 3, -10)]), toon({ vertexColors: true })); scene.add(m); return { update() {} }; }
