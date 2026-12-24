@@ -25,7 +25,7 @@ async function shot(s) {
       const g = window.__game, T = window.__trailer, s = T.shot, F = [], E = [];
       for (let j = 0; j < k; j++) {
         const draw = !log && j === (first ? 0 : k - 1) || (!log && k === 1); const inp = s.input ? { mx: 0, mz: 0, aim: null, dash: false, ult: false, pick: -1, skip: false, ...s.input } : g.botInput(g.app.G); for (const a of s.acts || []) if (Math.abs(T.t - a.at) < 0.5 / fps) Object.assign(inp, a.input); if (s.each) new Function('g', 't', 'inp', s.each)(g, T.t, inp);
-        const v = g.frame((1 / fps) * (s.speed || 1), { render: draw, input: inp }); if (draw) T.overlay(document.getElementById('hud').getContext('2d'), v);
+        const v = g.frame((1 / fps) * (s.speed || 1), { render: draw && !(T.t > 0.05 && s.cards?.[0]?.kind === 'black'), input: inp }); if (draw) T.overlay(document.getElementById('hud').getContext('2d'), v);
         if (log) { const m = g.summarize ? g.summarize(v) : { frame: { stage: v.G.stage, mode: v.G.mode }, events: v.events }; F.push({ ...m.frame, t: T.t }); for (const e of m.events) E.push({ ...e, t: T.t }); }
         T.t += 1 / fps; if (first && j === 0 && k > 1) { /* sheet: draw first frame then fast-forward */ const bl = await g.grab('image/jpeg', 0.9); await fetch(url, { method: 'POST', body: bl }); first = false; return sheetRest(j); }
       }
@@ -36,5 +36,6 @@ async function shot(s) {
   }
   await b.close(); if (ff) { ff.stdin.end(); await new Promise((z) => ff.on('close', z)); if (fail) throw new Error(fail); fs.renameSync(tmp, file); } console.log('done', s.id, ((Date.now() - T) / 1000).toFixed(0) + 's'); return { s, logF, logE };
 }
-const q = [...list], res = []; await Promise.all(Array.from({ length: Math.min(jobs, q.length) }, async () => { while (q.length) res.push(await shot(q.shift())); })); srv.close();
+const q = SHEET || LOG ? [...list] : [...list].sort((a, b) => b.n - a.n), res = [];            // longest first, so no core sits idle at the end
+ await Promise.all(Array.from({ length: Math.min(jobs, q.length) }, async () => { while (q.length) res.push(await shot(q.shift())); })); srv.close();
 if (LOG) { const F = [], E = []; for (const s of SHOTS) { const r = res.find((x) => x?.s === s); if (!r) continue; for (const f of r.logF) F.push({ ...f, t: +(f.t + s.start).toFixed(4), ...(s.music !== undefined ? { music: s.music } : {}), ...(s.intensity !== undefined ? { intensity: s.intensity } : {}), shot: s.id }); for (const e of r.logE) if (!(s.mute || []).includes(e.type)) E.push({ ...e, t: +(e.t + s.start).toFixed(4) }); for (const v of s.say || []) E.push({ type: 'say', id: v.id, t: +(v.at + s.start).toFixed(4), dur: 3 }); for (const v of s.sfx || []) E.push({ ...v, t: +(v.at + s.start).toFixed(4) }); } E.sort((a, b) => a.t - b.t); fs.writeFileSync(path.join(out, 'timeline.json'), JSON.stringify({ duration: t0, frames: F, events: E })); console.log('timeline', t0.toFixed(1) + 's', F.length, 'frames', E.length, 'events'); }
