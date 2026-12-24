@@ -8,13 +8,19 @@ import { spawnEnemy, march, around } from './enemies.js';
 const POP0 = [[0, 16], [0.1, 34], [0.25, 85], [0.45, 180], [0.62, 270], [0.85, 340], [1, 370]];
 const POP = [[0, 60], [0.12, 120], [0.3, 210], [0.5, 300], [0.75, 390], [1, 445]];
 const curve = (T, u) => { for (let i = 1; i < T.length; i++) if (u <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + ((y - x) * (u - a)) / (b - a); } return T[T.length - 1][1]; };
-export const popTarget = (G, t = G.stageT) => curve(G.stage || G.loop ? POP : POP0, clamp(t / G.stageDef.dur, 0, 1));
+/** opts.crowd is a floor under the curve (trailer shots, screenshots) */
+export const popTarget = (G, t = G.stageT) => Math.max(G._.crowd, curve(G.stage || G.loop ? POP : POP0, clamp(t / G.stageDef.dur, 0, 1)));
 
 const CAP = { swarmer: 999, flyer: 70, ranged: 20, charger: 34, tank: 20, puller: 3 }, UNLOCK = [0, 0.1, 0.28, 0.48];
 const WEIGHT = { swarmer: 1, flyer: 0.2, ranged: 0.055, charger: 0.075, tank: 0.04, puller: 0.012 };
 
-export function resetDirector(G) { const S = G._, r = S.rng; S.dir = { acc: 0, piece: G.stage || G.loop ? 7 : 16, elite: G.stage || G.loop ? 11 : 24, last: -1, late: 0, marchT: 0 }; r(); }
+/** SECOND CUP: she arrives fully armed, so every stage starts from the last stage's toughness and doubles per loop */
+const loopMul = (G) => (G.loop ? (ENEMIES.wisp.hp / ENEMIES[G.stageDef.foes[0]].hp) * Math.pow(2, G.loop) : 1);
 
+export function resetDirector(G) { const S = G._, r = S.rng; S.loopMul = loopMul(G); S.dir = { acc: 0, piece: G.stage || G.loop ? 7 : 16, elite: G.stage || G.loop ? 11 : 24, last: -1, refill: 0 }; r(); }
+
+/** stage progress as far as the enemy mix is concerned: a forced crowd shows off the whole cast */
+const mix = (G) => Math.max(G._.crowd ? 0.6 : 0, clamp(G.stageT / G.stageDef.dur, 0, 1));
 const roomy = (G) => { const S = G._; return S.en.n > 26; };
 function pickType(G, u) {
   const S = G._, F = G.stageDef.foes; let sum = 0; const w = S.wts || (S.wts = [0, 0, 0, 0]);
@@ -23,22 +29,22 @@ function pickType(G, u) {
 }
 /** scatter a ready-made crowd (used when a sim is created mid-stage) */
 export function populate(G, n) {
-  const S = G._, u = clamp(G.stageT / G.stageDef.dur, 0, 1); for (let i = 0; i < n && S.en.n > 20; i++) { const a = S.rng() * TAU, { x, z } = around(G, a, 9 + 27 * Math.sqrt(S.rng())); const e = spawnEnemy(G, pickType(G, u), x, z); if (e) { e.spawnT = 1; e.t = S.rng() * 4; } }
+  const S = G._, u = mix(G); for (let i = 0; i < n && S.en.n > 20; i++) { const a = S.rng() * TAU, { x, z } = around(G, a, 8 + 21 * Math.sqrt(S.rng())); const e = spawnEnemy(G, pickType(G, u), x, z); if (e) { e.spawnT = 1; e.t = S.rng() * 4; } } G.enemiesAlive = S.en.used;
 }
 
 export function updateDirector(G, dt) {
-  const S = G._, D = S.dir, p = G.player, u = clamp(G.stageT / G.stageDef.dur, 0, 1), r = S.rng;
+  const S = G._, D = S.dir, p = G.player, u = mix(G), r = S.rng;
   if (G.boss) {                                                                          // boss fights: a trickle of small fry keeps the combo (and the kettle) alive
     const want = 26 + G.stage * 7 + G.boss.phase * 8; if (S.addBurst > 0) { S.addBurst--; const a = r() * TAU, q = around(G, a, r.range(19, 26)); spawnEnemy(G, G.stageDef.foes[r() < 0.8 ? 0 : 1], q.x, q.z); }
     D.acc += dt * (5 + G.stage * 1.2); while (D.acc >= 5) { D.acc -= 5; if (G.enemiesAlive < want) { const a = r() * TAU; for (let i = 0; i < 5; i++) { const q = around(G, a + r.range(-0.2, 0.2), r.range(24, 29)); spawnEnemy(G, G.stageDef.foes[r() < 0.78 ? 0 : 1], q.x, q.z); } } } return;
   }
   // "heat": the horde quietly toughens up while she is mopping the floor with it, and eases off when she is in trouble. An OVERKILL still buys ~15s of empty lawn.
-  const target = popTarget(G), full = G.enemiesAlive / target, hp = p.hp / p.maxHp; if (G.stageT > 6) { const k = hp < 0.4 ? -0.07 : full < 0.62 ? 0.075 * (0.62 - full) : full > 0.8 ? -0.12 * (full - 0.8) : 0; S.heat = clamp(S.heat * Math.exp(k * dt), 0.2, 1e6); }
+  const target = popTarget(G), full = G.enemiesAlive / target, hp = p.hp / p.maxHp; if (G.stageT > 6 || S.crowd) { const k = hp < 0.4 ? -0.07 : S.crowd && full < 0.85 ? 0.35 * (0.95 - full) : full < 0.62 ? 0.075 * (0.62 - full) : full > 0.8 ? -0.12 * (full - 0.8) : 0; S.heat = clamp(S.heat * Math.exp(k * dt), 0.2, 1e6); }
   // trickle, in clumps, biased to where she is heading
-  const lack = (G.stage || G.loop ? target : Math.min(target, 34 + G.stats.kills * 0.8)) - G.enemiesAlive, rate = clamp(lack * 0.27, 0, (G.stage || G.loop ? 36 : 9) + u * (G.stage ? 45 : 58) + G.loop * 15) * (hp < 0.45 ? 0.35 : 1); D.acc = Math.min(40, D.acc + rate * dt);
+  const lack = (G.stage || G.loop || S.crowd ? target : Math.min(target, 34 + G.stats.kills * 0.8)) - G.enemiesAlive, rate = clamp(lack * (S.crowd ? 0.7 : 0.27), 0, (S.crowd ? 90 : G.stage || G.loop ? 36 : 9) + u * (G.stage ? 45 : 58) + G.loop * 15) * (hp < 0.45 ? 0.35 : D.refill > 0 ? 2 : 1); D.refill = p.ultT > 0 ? 3 : D.refill - dt; D.acc = Math.min(40, D.acc + rate * dt);
   const clump = 5 + Math.floor(u * 8); while (D.acc >= clump) {
-    D.acc -= clump; const v = len(p.vx, p.vz), a = v > 4 && r() < 0.6 ? Math.atan2(p.vx, p.vz) + r.range(-1.2, 1.2) : r() * TAU, near = !G.stage && G.stageT < 9 ? 19 : 26; const type = pickType(G, u), solo = ENEMIES[type].arch !== 'swarmer' && ENEMIES[type].arch !== 'flyer';
-    for (let i = 0; i < clump; i++) { const q = around(G, a + r.range(-0.26, 0.26), near + r() * 7); spawnEnemy(G, solo && i > 0 ? G.stageDef.foes[0] : type, q.x, q.z); }
+    D.acc -= clump; const v = len(p.vx, p.vz), a = v > 4 && r() < 0.6 ? Math.atan2(p.vx, p.vz) + r.range(-1.2, 1.2) : r() * TAU, near = !G.stage && G.stageT < 9 ? 17 : 24; const type = pickType(G, u), solo = ENEMIES[type].arch !== 'swarmer' && ENEMIES[type].arch !== 'flyer';
+    for (let i = 0; i < clump; i++) { const q = around(G, a + r.range(-0.26, 0.26), near + r() * 6); spawnEnemy(G, solo && i > 0 ? G.stageDef.foes[0] : type, q.x, q.z); }
   }
   if (G.stageT > G.stageDef.dur - 4) return;                                             // let the last set piece breathe before the boss
   if ((D.elite -= dt) <= 0) { D.elite = 13.5 + r() * 3; elite(G, u); }

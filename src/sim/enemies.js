@@ -9,7 +9,7 @@ const MASS = { swarmer: 1, flyer: 0.8, ranged: 2, charger: 2.2, tank: 5, puller:
 /** mode: 0 normal brain, 1 marching (formation: straight line along sx,sz for `st` seconds), 2 falling out of the sky */
 export function spawnEnemy(G, type, x, z, o) {
   const S = G._, e = S.en.take(); if (!e) return null; const d = ENEMIES[type], el = !!(o && o.elite), r = S.rng;
-  const u = Math.min(1, G.stageT / G.stageDef.dur), hpm = (1 + 0.45 * u) * S.heat;
+  const u = Math.min(1, G.stageT / G.stageDef.dur), hpm = (1 + 0.45 * u) * S.heat * S.loopMul;
   e.type = type; e.uid = S.uid++; e.d = d; e.x = x; e.z = z; e.y0 = d.y; e.y = d.y; e.r = d.r; e.scale = el ? 1.8 : 1; e.rr = d.r * e.scale; e.elite = el; e.maxHp = e.hp = d.hp * hpm * (el ? 15 : 1);
   e.spd = d.spd * r.range(0.84, 1.16) * (el ? 0.85 : 1) * (1 + 0.12 * G.loop); e.dmg = d.dmg * (el ? 1.5 : 1) * (1 + 0.35 * G.loop); e.xp = el ? 14 + d.xp * 5 : d.xp; e.pts = (el ? 500 : 10) * d.xp; e.mass = MASS[d.arch] * (el ? 6 : 1);
   e.vx = e.vz = e.kx = e.kz = 0; e.rot = Math.atan2(G.player.x - x, G.player.z - z); e.flash = 0; e.t = 0; e.state = ''; e.spawnT = 0; e.ph = r() * TAU; e.cd = r.range(0.6, 2.6); e.st = 0; e.mode = 0; e.zone = null; e.bagT = e.doiT = 0; e.dashId = 0; e.zapId = 0; e.flank = r.range(-0.55, 0.55); e.sx = e.sz = 0; e.fall = 0;
@@ -27,7 +27,7 @@ export function updateEnemies(G, dt) {
     if (e.mode === 1) {                                                                   // marching in formation
       wx = e.sx * e.spd; wz = e.sz * e.spd; k = 20; face = false; if ((e.st -= dt) <= 0) { e.mode = 0; e.state = ''; e.spd = e.d.spd * S.rng.range(0.84, 1.16); e.cd = 1.5; }
     } else {
-      if (!e.elite && e.t > 2.5 && !passive && !G.boss && (dx > 31 || dx < -31 || dz > 30 || dz < -21)) { recycle(G, e); dx = p.x - e.x; dz = p.z - e.z; d = len(dx, dz) || 1; }
+      if (!e.elite && e.t > 2.5 && !passive && !G.boss && (dx > 28 || dx < -28 || dz > 27 || dz < -18)) { recycle(G, e); dx = p.x - e.x; dz = p.z - e.z; d = len(dx, dz) || 1; }
       const nx = dx / d, nz = dz / d;
       switch (arch) {
         case 'swarmer': { const f = d > 5 ? e.flank * Math.min(1, d / 16) : 0, hop = 0.82 + 0.3 * Math.sin(e.t * 7 + e.ph); wx = (nx + nz * f) * e.spd * hop; wz = (nz - nx * f) * e.spd * hop; break; }
@@ -65,7 +65,7 @@ export function updateEnemies(G, dt) {
 }
 /** left behind? Reappear ahead of her, just off-screen. New uid so renderers treat it as a new body. */
 function recycle(G, e) {
-  const S = G._, p = G.player, v = len(p.vx, p.vz), q = around(G, (v > 3 ? Math.atan2(p.vx, p.vz) : S.rng() * TAU) + S.rng.range(-1.5, 1.5), S.rng.range(26, 31)); if (e.zone) { e.zone.dead = true; e.zone = null; }
+  const S = G._, p = G.player, v = len(p.vx, p.vz), q = around(G, (v > 3 ? Math.atan2(p.vx, p.vz) : S.rng() * TAU) + S.rng.range(-1.5, 1.5), S.rng.range(24, 29)); if (e.zone) { e.zone.dead = true; e.zone = null; }
   e.x = q.x; e.z = q.z; e.uid = S.uid++; e.spawnT = 0; e.t = 0; e.state = ''; e.vx = e.vz = e.kx = e.kz = 0; e.cd = 1.2;
 }
 const P = { x: 0, z: 0 };
