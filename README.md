@@ -8,7 +8,11 @@ It's Tuesday, 3:02pm. Nan sits down with a cup of tea and it's cold. She gets on
 
 Every time a boss goes down, Nan grows and the world shrinks around her. She starts at 5 ft 1. By the end she's bigger than everything.
 
-**[Watch the trailer](media/)** · **[Play it](https://tonyfyled.github.io/maximum-nan/)** · or download [`play/maximum-nan.html`](play/maximum-nan.html) and double-click it
+**[Play it](https://tonyfyled.github.io/maximum-nan/)** · or download [`play/maximum-nan.html`](play/maximum-nan.html) and double-click it
+
+| | | |
+|---|---|---|
+| ![Nan versus Gnomezilla](media/gnomezilla.jpg) | ![Central London](media/london.jpg) | ![The Moon](media/moon.jpg) |
 
 ## What's in it
 
@@ -37,7 +41,7 @@ Weapons fire on their own. Your job is to steer, boost through the crowd and pic
 
 ## How it's made
 
-The whole game is one HTML file. There are no image, model or music files anywhere in the repo. The characters, stages, explosions, soundtrack and sound effects are all generated in code when the page loads. The only recordings are the voice lines, made with an open-licence text-to-speech model ([details](assets/voice/README.md)).
+The whole game is one 3 MB HTML file that works offline. It uses no image, model or music files. The characters, stages, explosions, soundtrack and sound effects are all generated in code. The only audio files are the voice lines, which come from an open-licence text-to-speech model ([details](assets/voice/README.md)). The pictures in `media` are for this page.
 
 | Folder | What it does |
 |---|---|
@@ -59,7 +63,7 @@ npm run build    # writes dist/index.html
 npm test
 ```
 
-To rebuild the trailer (needs ffmpeg and Playwright, and an hour or two):
+To rebuild the trailer you need ffmpeg, Playwright and a few hours:
 
 ```sh
 node tools/trailer.mjs                                          # every shot at 4K60
@@ -70,6 +74,6 @@ node tools/trailer.mjs --mux trailer.wav
 
 ## Licence
 
-MIT for the code. Bangers and Bowlby One are under the SIL Open Font License, Luckiest Guy is Apache 2.0. three.js is MIT.
+MIT for the code. The voices were made with Kokoro-82M (Apache 2.0). Bangers and Bowlby One are under the SIL Open Font License, Luckiest Guy is Apache 2.0. three.js is MIT.
 
 Built with [Claude Code](https://claude.com/claude-code).
