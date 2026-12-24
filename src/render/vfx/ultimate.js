@@ -37,7 +37,7 @@ export function createUltimate(scene, fx) {
       at.set(p.x, 1.5, p.z).project(camera); const lift = clamp(at.y - 0.05, 0, 0.25); const P = PAL[v], n = v === 4 ? 3 : 1, s2 = (a) => (rnd() - 0.5) * 2 * a;
       // steady frame: follow the camera but average out the shake
       const d0 = Math.hypot(camera.position.x - p.x, camera.position.y, camera.position.z - p.z); if (!dist) { cs.copy(camera.position); q.copy(camera.quaternion); dist = d0; } else { const k = 1 - Math.exp(-9 * view.dt); cs.lerp(camera.position, k); q.slerp(camera.quaternion, k); dist = damp(dist, d0, 9, view.dt); }
-      right.set(1, 0, 0).applyQuaternion(q); up.set(0, 1, 0).applyQuaternion(q); fwd.set(0, 0, -1).applyQuaternion(q); foc.x = damp(foc.x, p.x, 9, dt); foc.z = damp(foc.z, p.z, 9, dt);
+      right.set(1, 0, 0).applyQuaternion(q); up.set(0, 1, 0).applyQuaternion(q); fwd.set(0, 0, -1).applyQuaternion(q); foc.x = damp(foc.x, p.x, 16, dt); foc.z = damp(foc.z, p.z, 16, dt);
       const Dz = dist * 0.64, vh = 2 * Dz * 0.3839, vw = vh * view.aspect, S = Math.min(0.19 * vh, 0.2 * vw) * (n > 1 ? 0.72 : 1), wk = dist / 34;
       const inn = ease.outBack(clamp((T - 0.05) / 0.55, 0, 1)), out = clamp((T - 3.72) / 0.46, 0, 1), tilt = ease.inOut(clamp((T - 0.62) / 0.36, 0, 1)) * (1 - ease.outBack(clamp((T - T1) / 0.35, 0, 1))), pouring = T > T0 && T < T1 + 0.16;
       acc += dt; const tick = acc > 0.03; if (tick) acc -= 0.03; if (acc > 0.1) acc = 0;

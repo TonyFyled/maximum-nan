@@ -36,34 +36,36 @@ export function createVfx(ctx) {
   const Z = { red: C('#ff0a1a', 1.05), redHot: C('#ffd0b8', 1.35), green: C('#1fd84f', 1), greenHot: C('#d8ffd0', 1.9), pull: C('#8a3fff', 1.1), pullHot: C('#7df6ff', 1.3) };
   // ---------------- zaps ----------------
   const zaps = Array.from({ length: 18 }, () => ({ t: 9, n: 0, ok: false, seed: 0, p: new Float32Array(48 * 3) })); let zi = 0, zrng = makeRng(99), zseed = 1;
-  const strands = [[C('#2468ff', 1.0), C('#6fc4ff', 1.2)], [C('#ff1f80', 1.0), C('#ff8fc4', 1.15)], [C('#18b4ff', 1.0), C('#e8fbff', 1.35)]], strandsOk = [[C('#ff7a0e', 1.15), C('#ffd76a', 1.5)], [C('#ff1f80', 1.1), C('#ff9fd0', 1.4)], [C('#ffb81e', 1.2), C('#fffbe0', 1.8)]];
+  const strands = [[C('#2468ff', 1.0), C('#6fc4ff', 1.2)], [C('#ff1f80', 1.0), C('#ff8fc4', 1.15)], [C('#18b4ff', 1.0), C('#e8fbff', 1.35)]], strandsOk = [[C('#ff7a0e', 1.15), C('#ffd76a', 1.5)], [C('#ff1f80', 1.1), C('#ff9fd0', 1.4)], [C('#ffb81e', 1.1), C('#fff3b8', 1.25)]];
   const local = () => { zseed = (Math.imul(zseed, 48271) + 11) | 0; return ((zseed >>> 7) & 0xffff) / 65536; };
   // ---------------- state ----------------
   const goldTrail = new Trail(26); let clock = 0, prev = '', emit = 0, spawned = 0, dashT = 0, bd = { on: false, x: 0, y: 0, z: 0, h: 16, r: 4, t: 0, a: false, b: false, acc: 0 }, su = { a: -1 }, skid = null, wasMax = false, crack = 0, vic = 0;
 
-  const burstAt = (x, y, z, s, a, b, life = 1) => ps.spawn(T.burst, x, y, z, 0, 0, 0, s, life, a, b);
+  // Load control: every big effect adds heat (cools in ~0.5s of sim time); as heat rises new effects get fewer, smaller and dimmer, so ten explosions cover about as much screen as four.
+  let heat = 0, hitTok = 14, killTok = 14, ease_ = 1; const cool = (dt) => { heat *= Math.exp(-dt * 2.4); hitTok = Math.min(14, hitTok + dt * 80); killTok = Math.min(16, killTok + dt * 55); ease_ = 1 / (1 + heat * 0.16); };
   const radial = (t, n, x, y, z, v0, v1, up0, up1, size, life, col, hot, r0 = 0) => { const o = rnd() * TAU; for (let i = 0; i < n; i++) { const a = o + (i / n) * TAU + S(0.25), v = R(v0, v1), sa = Math.sin(a), ca = Math.cos(a); ps.spawn(t, x + sa * r0, y, z + ca * r0, sa * v, R(up0, up1), ca * v, size * R(0.75, 1.25), life * R(0.8, 1.2), col, hot); } };
   const chunks = (n, x, y, z, v, up, s, cols, life = 1.1) => { for (let i = 0; i < n; i++) { const a = rnd() * TAU, u = R(v * 0.4, v); debris.add(rnd, DB.CHUNK, x, y, z, Math.sin(a) * u, R(up * 0.6, up), Math.cos(a) * u, s * R(0.6, 1.2), life * R(0.8, 1.2), cols[i % cols.length]); } };
   const confetti = (n, x, y, z, v, up, size = 1, life = 1) => { for (let i = 0; i < n; i++) { const a = rnd() * TAU, u = R(v * 0.2, v); ps.spawn(T.conf, x, y, z, Math.sin(a) * u, R(up * 0.5, up), Math.cos(a) * u, size * R(0.8, 1.3), life * R(0.8, 1.2), C(RCOL[(i * 5 + (rnd() * 3)) % 6 | 0]), C('#ffffff')); } };
 
+  let np = null;
   function explode(e, load) {
-    const r = e.r || 3, x = e.x, y = Math.max(0.8, e.y ?? 1), z = e.z, k = e.kind; const cat = k === 'cat', tea = k === 'ult', elite = k === 'elite', bad = k === 'shell'; const a = cat ? '#ff4a10' : tea ? '#ff8a0e' : elite ? '#ff2e88' : bad ? '#c8102a' : '#ff5a10', b = bad ? '#ff8a2e' : '#ffe600';
-    ps.spawn(T.burstL, x, y + 0.4, z, 0, 0, 0, r * 0.95, 0.85, C(a), C(b, 1.8)); gr.add(GR.SHOCK, x, z, r * 1.35, r * 1.35, 0.4, C(a, 1.1), C('#fff6d0', 2.2), 1, 0, 0.26, 0, rnd()); if (load < 6) gr.add(GR.LIGHT, x, z, r * 2, r * 2, 0.16, C(a, 0.9), C(a), 0.45);
-    gr.add(GR.SCORCH, x, z, r * 0.9, r * 0.9, 1.3, C(a, 1.2), C(b), 1, 0, 0, 0, rnd()); const n = Math.round(clamp(r * 2, 4, 13) * (load > 8 ? 0.5 : 1)); for (let i = 0; i < n; i++) { const q = (i / n) * TAU + rnd(), v = R(2, 5.5) * Math.sqrt(r); ps.spawn(tea ? T.steam : T.fire, x + Math.sin(q) * r * 0.25, y, z + Math.cos(q) * r * 0.25, Math.sin(q) * v, R(1, 5), Math.cos(q) * v, r * 0.36 * R(0.8, 1.25), R(0.8, 1.25), cat ? C('#6a2f7a') : bad ? C('#3a1020') : elite ? C('#8a2ad0') : null, C(b, 2.1)); }
-    radial(T.streakL, load > 8 ? 4 : 10, x, y, z, r * 3, r * 7, 4, 14, 1 + r * 0.06, 1, C(a, 1.4), C(b, 2.6)); chunks(load > 8 ? 2 : 5, x, y, z, 6 + r, 13, 0.34, [C(a), C(b), C('#ffffff')]);
+    const x = e.x, y = Math.max(0.8, e.y ?? 1), z = e.z, k = e.kind, bossy = k === 'bossPart', q0 = bossy ? 1 : ease_, near = bossy || !np ? 1 : clamp(Math.hypot(x - np.x, z - np.z) / 7, 0.55, 1), r = Math.min(e.r || 3, bossy ? 99 : 5) * lerp(0.72, 1, q0) * near; if (!bossy) { heat += clamp(r * r / 14, 0.3, 2.2); if (q0 < 0.32 && rnd() > q0 * 2.6) { ps.spawn(T.burst, x, y + 0.4, z, 0, 0, 0, r * 0.8, 1.1, C('#ff5a10'), C('#ffd23e', 1.3)); return; } } const cat = k === 'cat', tea = k === 'ult', elite = k === 'elite', bad = k === 'shell'; const a = cat ? '#ff4a10' : tea ? '#ff8a0e' : elite ? '#ff2e88' : bad ? '#c8102a' : '#ff5a10', b = bad ? '#ff8a2e' : '#ffe600';
+    ps.spawn(T.burstL, x, y + 0.4, z, 0, 0, 0, r * 0.95, 0.85, C(a), C(b, 1.5)); gr.add(GR.SHOCK, x, z, r * 1.35, r * 1.35, 0.4, C(a, 1.1), C('#fff6d0', 1.5), 0.95, 0, 0.26 * q0 + 0.06, 0, rnd()); if (load < 6 && q0 > 0.6) gr.add(GR.LIGHT, x, z, r * 2, r * 2, 0.16, C(a, 0.9), C(a), 0.45);
+    gr.add(GR.SCORCH, x, z, r * 0.9, r * 0.9, 1.3, C(a, 1.2), C(b), 1, 0, 0, 0, rnd()); const n = Math.max(2, Math.round(clamp(r * 1.9, 4, 10) * (load > 8 ? 0.5 : 1) * q0)); for (let i = 0; i < n; i++) { const q = (i / n) * TAU + rnd(), v = R(2, 5.5) * Math.sqrt(r); ps.spawn(tea ? T.steam : T.fire, x + Math.sin(q) * r * 0.25, y, z + Math.cos(q) * r * 0.25, Math.sin(q) * v, R(1, 5), Math.cos(q) * v, r * 0.29 * R(0.75, 1.2), R(0.65, 0.95) * lerp(0.6, 1, q0), cat ? C('#6a2f7a') : bad ? C('#3a1020') : elite ? C('#8a2ad0') : null, C(b, 2.1)); }
+    radial(T.streakL, Math.round((load > 8 ? 4 : 9) * q0) + 1, x, y, z, r * 3, r * 7, 4, 14, 1 + r * 0.06, 1, C(a, 1.3), C(b, 1.7)); chunks(Math.round((load > 8 ? 2 : 5) * q0) + 1, x, y, z, 6 + r, 13, 0.34, [C(a), C(b), C('#ffffff')]);
     if (cat) for (let i = 0; i < 3; i++) { const q = rnd() * TAU; ps.spawn(T.paw, x + Math.sin(q), y + 1, z + Math.cos(q), Math.sin(q) * 5, 5, Math.cos(q) * 5, r * 0.36, 1, C(i ? '#ffb05a' : '#ff5fa2'), C('#fff0d8', 1.2), S(0.6)); }
     if (elite) { confetti(26, x, y + 1, z, 12, 17); radial(T.star, 8, x, y + 1, z, 5, 10, 6, 12, 1.5, 1.3); walls.add(WL.DUST, x, 0, z, r * 0.3, r * 1.1, 2.6, 0.8, 0.45, C('#ff2e88', 1.1), C('#ffe600', 1.8), 1, 0.2); }
     if (k === 'bossPart') { radial(T.shard, 10, x, y, z, 6, 13, 5, 13, 2.2, 1.3, C('#ffffff'), C('#ffe600')); }
   }
   function kill(e, load) {
-    const p = FOE[e.etype] || ['#ff5fa2', '#ffe600'], big = e.elite ? 1.5 : 1, r = clamp((e.r || 0.8) * (e.elite ? 0.8 : 1), 0.6, 3), x = e.x, y = Math.max(0.7, e.y ?? 1), z = e.z, a = C(p[0]), b = C(p[1]); const lite = load > 10;
+    const p = FOE[e.etype] || ['#ff5fa2', '#ffe600'], big = e.elite ? 1.5 : 1, r = clamp((e.r || 0.8) * (e.elite ? 0.8 : 1), 0.6, 3), x = e.x, y = Math.max(0.7, e.y ?? 1), z = e.z, a = C(p[0]), b = C(p[1]); const full = --killTok > 0, lite = load > 10 || !full; heat += 0.05; if (killTok < -30) killTok = -30; if (!full && rnd() < 0.5) { ps.spawn(T.burst, x, y + 0.2, z, 0, 0, 0, r * 1.3, 0.8, a, C('#ffdf2e', 1.2)); return; }
     ps.spawn(T.burst, x, y + 0.2, z, 0, 0, 0, r * 1.85 * big, 1, a, C('#ffdf2e', 1.35)); const w = '' + e.w; const n = lite ? 2 : 4; for (let i = 0; i < n; i++) { const q = rnd() * TAU, v = R(3, 7); ps.spawn(T.puff, x + Math.sin(q) * r * 0.4, y, z + Math.cos(q) * r * 0.4, Math.sin(q) * v, R(1, 4), Math.cos(q) * v, r * R(0.55, 0.85), R(0.8, 1.15), i & 1 ? b : a, C(p[i & 1], 1.35)); }
-    if (load < 26) { radial(T.streak, lite ? 2 : 5, x, y, z, 11, 20, 2, 9, 1.3, 1.1, C(p[0], 1.5), C('#ffffff', 2.4)); chunks(lite ? 1 : 3, x, y, z, 9, 14, 0.24 + r * 0.14, [a, b, C('#ffffff')], 0.9); }
+    if (load < 26) { radial(T.streak, lite ? 2 : 5, x, y, z, 11, 20, 2, 9, 1.3, 1.1, C(p[0], 1.3), C('#ffffff', 1.6)); chunks(lite ? 1 : 3, x, y, z, 9, 14, 0.24 + r * 0.14, [a, b, C('#ffffff')], 0.9); }
     if (!lite) { if (e.etype === 'flamingo' || e.etype === 'pigeon') radial(T.feather, 5, x, y + 0.5, z, 3, 8, 3, 8, 1, 1, a, b); else if (e.etype === 'gnome' && rnd() < 0.5) radial(T.petal, 3, x, y + 0.5, z, 2, 6, 4, 8, 1, 1); else if (load < 5) radial(T.star, 2, x, y + 0.4, z, 3, 8, 6, 10, 0.9, 1);
       if (w.startsWith('needle') && rnd() < 0.25) ps.spawn(T.yarnball, x, y, z, S(6), 10, S(6), 1, 1, C(rnd() < 0.5 ? '#ff5fa2' : '#2ee6ff')); if (w.startsWith('dash')) ps.spawn(T.star, x, y + 1, z, S(5), 13, S(5), 1.7, 1.2); if (w.startsWith('doil')) ps.spawn(T.laceF, x, y, z, 0, 2, 0, 0.8, 0.7); }
   }
   function strike(e) {
-    const r = e.r || 2.6, x = e.x, z = e.z, ok = e.ok, col = C(ok ? '#ffb01e' : '#22e05a', 1.25), hot = C(ok ? '#fff6c0' : '#e8ffe0', 2.6), num = 1 + Math.floor(Math.abs(Math.sin(x * 12.9 + z * 78.2) * 4375.5) % 1 * 90);
+    heat += 0.8; const r = e.r || 2.6, x = e.x, z = e.z, ok = e.ok, col = C(ok ? '#ffb01e' : '#22e05a', 1.25), hot = C(ok ? '#fff6c0' : '#e8ffe0', 2.6), num = 1 + Math.floor(Math.abs(Math.sin(x * 12.9 + z * 78.2) * 4375.5) % 1 * 90);
     walls.add(WL.PILLAR, x, 0, z, r * 0.95, r * 0.35, 70, 70, 0.42, col, hot, 1); walls.add(WL.PILLAR, x, 0, z, r * 0.36, r * 0.08, 70, 70, 0.34, hot, C('#ffffff', 2.4), 1); walls.add(WL.DUST, x, 0, z, r * 0.6, r * 1.5, 2.8, 0.6, 0.42, col, hot, 1, 0.25); gr.add(GR.SHOCK, x, z, r * 2.1, r * 2.1, 0.45, col, hot, 1, 0, 0.2, 0, rnd()); const dab = C(ok ? RCOL[(rnd() * 6) | 0] : ['#1fc84f', '#22d8a0', '#7ae02e'][(rnd() * 3) | 0]); gr.add(GR.SPLAT, x, z, r * 1.25, r * 1.25, 1.7, dab, C('#eaffea', 1.2), 0.92, rnd() * 6, 0, 0.04, rnd(), 0.09);
     radial(T.puff, 6, x, 0.8, z, 5, 10, 1, 4, r * 0.38, 1, C(ok ? '#ff9a1e' : '#2fc86a'), hot, r * 0.3); radial(T.streakL, 8, x, 1, z, 8, 18, 8, 18, 1.1, 1, col, hot); if (ok) confetti(8, x, 1, z, 8, 14);
     const tens = (num / 10) | 0, one = num % 10, s = r * 0.42; if (tens) ps.glyph(ps.spawn(T.glyphUp, x - s * 0.62, 2.2, z, 0, 9, 0, s, 1, col, C('#ffffff', 1.5), 0), tens); ps.glyph(ps.spawn(T.glyphUp, x + (tens ? s * 0.62 : 0), 2.2, z, 0, 9, 0, s, 1, col, C('#ffffff', 1.5), 0), one);
@@ -72,19 +74,20 @@ export function createVfx(ctx) {
     const r = e.r || 8, x = e.x, z = e.z, du = STAGE_DUST[G.stage]; gr.add(GR.SHOCK, x, z, r * 1.08, r * 1.08, 0.5, C('#ff5a1e', 1.2), C('#fff0c0', 2.2), 1, 0, 0.17, 0, rnd()); gr.add(GR.SCORCH, x, z, r * 0.62, r * 0.62, 1.6, C('#ff5a1e', 1.2), C('#ffb52e'), 0.95, 0, 0, 0, rnd()); walls.add(WL.DUST, x, 0, z, r * 0.3, r, Math.min(3.4, 1 + r * 0.28), 0.8, 0.46, C(du[0]), C('#ffb04a', 1.7), 1, 0.2);
     const n = clamp(Math.round(r * 1.6), 8, 24); radial(T.dust, n, x, 0.6, z, r * 1.4, r * 2.6, 0.5, 3, 0.6 + r * 0.08, 1, C(du[0]), C(du[1], 1.1), r * 0.3); chunks(clamp(r | 0, 4, 12), x, 0.6, z, r * 1.2, 17, 0.5, [C(du[0]), C(du[1]), C('#6a5a78')], 1.2); radial(T.streakL, 9, x, 0.8, z, r, r * 2.4, 6, 14, 1.2, 1);
   }
-  function zap(e) { const z = zaps[zi++ % zaps.length]; z.n = Math.min(e.pts.length, 48); z.t = 0; z.ok = !!e.ok; z.seed = (rnd() * 1e6) | 0; for (let i = 0; i < z.n; i++) { const p = e.pts[i]; z.p[i * 3] = p[0]; z.p[i * 3 + 1] = p[1]; z.p[i * 3 + 2] = p[2]; if (i) { ps.spawn(T.burst, p[0], p[1], p[2], 0, 0, 0, 0.95, 0.8, C(e.ok ? '#ff8a0e' : '#2f7bff', 1.2), C('#ffffff', 2)); radial(T.streak, 3, p[0], p[1], p[2], 9, 16, 1, 7, 1, 1, C(e.ok ? '#ffb01e' : '#59a8ff', 1.6), C('#ffffff', 2.6)); if (rnd() < 0.4) ps.spawn(T.yarnball, p[0], p[1], p[2], S(5), 9, S(5), 0.8, 0.9, C(i % 2 ? '#59a8ff' : '#ff5fa2'), C('#ffffff')); } } }
+  function zap(e) { const z = zaps[zi++ % zaps.length]; z.n = Math.min(e.pts.length, 48); z.t = 0; z.ok = !!e.ok; z.seed = (rnd() * 1e6) | 0; for (let i = 0; i < z.n; i++) { const p = e.pts[i]; z.p[i * 3] = p[0]; z.p[i * 3 + 1] = p[1]; z.p[i * 3 + 2] = p[2]; if (i && hitTok > 1) { hitTok -= 1.5; ps.spawn(T.burst, p[0], p[1], p[2], 0, 0, 0, 0.85, 0.8, C(e.ok ? '#ff8a0e' : '#2f7bff', 1.1), C('#ffffff', 1.4)); radial(T.streak, 2, p[0], p[1], p[2], 9, 16, 1, 7, 1, 1, C(e.ok ? '#ffb01e' : '#59a8ff', 1.3), C('#ffffff', 1.6)); if (rnd() < 0.4) ps.spawn(T.yarnball, p[0], p[1], p[2], S(5), 9, S(5), 0.8, 0.9, C(i % 2 ? '#59a8ff' : '#ff5fa2'), C('#ffffff')); } } }
 
   function drawZaps(dt) {
-    for (const z of zaps) { if (z.t > 0.3) continue; const k = z.t / 0.3, step = (z.t * 22) | 0, w = (z.ok ? 0.3 : 0.23) * (1 - k * k * k) + 0.02, st = z.ok ? strandsOk : strands, L = z.ok ? 4 : 3; zseed = (z.seed + step * 7919) | 0;
+    let segs = 0; for (const z of zaps) if (z.t <= 0.3) segs += z.n; const thin = clamp(70 / Math.max(segs, 1), 0.45, 1);
+    let drawn = 0; for (let q = 1; q <= zaps.length; q++) { const z = zaps[(zi - q + zaps.length * 2) % zaps.length]; if (z.t > 0.3) continue; if ((drawn += z.n) > 84) { z.t += dt; continue; } const k = z.t / 0.3, step = (z.t * 22) | 0, w = ((z.ok ? 0.3 : 0.23) * (1 - k * k * k) + 0.02) * (0.5 + 0.5 * thin), st = z.ok ? strandsOk : strands, L = thin < 0.6 ? 2 : z.ok ? 4 : 3; zseed = (z.seed + step * 7919) | 0;
       for (let i = 0; i + 1 < z.n; i++) for (let s = 0; s < L; s++) { const c = st[s % 3], o = i * 3; rb.bolt(local, z.p[o], z.p[o + 1], z.p[o + 2], z.p[o + 3], z.p[o + 4], z.p[o + 5], s === 2 ? 0.5 : 1.15, s === 2 ? w * 1.25 : w * 0.8, c[0], 1, c[1], RB.WOOL); } z.t += dt; }
   }
 
   function events(view) {
     const G = view.G, p = G.player, ev = view.events; let load = 0, hits = 0; for (const e of ev) if (e.type === 'kill' || e.type === 'explode' || e.type === 'ultHit') load++;
     for (const e of ev) switch (e.type) {
-      case 'hit': { if (hits++ > 14) { if (hits < 40) ps.spawn(T.glint, e.x, e.y, e.z, 0, 0, 0, 0.7, 0.7, C(wcol(e.w), 1.4)); break; } const c = C(wcol(e.w), 1.5), y = Math.max(0.6, e.y);
-        if (e.crit) { ps.spawn(T.burst, e.x, y + 0.3, e.z, 0, 0, 0, 1.45, 0.95, C('#ff2e88', 1.1), C('#ffe600', 2)); radial(T.streak, 6, e.x, y, e.z, 13, 22, 2, 9, 1.6, 1.2, C('#ffcf1e', 1.8), C('#ffffff', 3)); radial(T.star, 2, e.x, y, e.z, 3, 7, 7, 11, 0.85, 1); }
-        else { ps.spawn(T.glint, e.x, y, e.z, 0, 0, 0, e.boss ? 1.25 : 0.95, 0.9, c, C('#ffffff', 2.4)); radial(T.streak, e.boss ? 4 : 2, e.x, y, e.z, 9, 17, 1, 7, 0.95, 0.9, c, C('#ffffff', 2.2)); } break; }
+      case 'hit': { if (hitTok < 1) break; hitTok -= e.crit ? 2 : 1; const c = C(wcol(e.w), 1.5), y = Math.max(0.6, e.y);
+        if (e.crit) { ps.spawn(T.burst, e.x, y + 0.3, e.z, 0, 0, 0, 1.45, 0.95, C('#ff2e88', 1.1), C('#ffe600', 2)); radial(T.streak, 6, e.x, y, e.z, 13, 22, 2, 9, 1.6, 1.2, C('#ffcf1e', 1.4), C('#ffffff', 1.8)); radial(T.star, 2, e.x, y, e.z, 3, 7, 7, 11, 0.85, 1); }
+        else { ps.spawn(T.glint, e.x, y, e.z, 0, 0, 0, e.boss ? 1.15 : 0.85, 0.9, c, C('#ffffff', 1.7)); radial(T.streak, e.boss ? 3 : 2, e.x, y, e.z, 9, 17, 1, 7, 0.95, 0.9, c, C('#ffffff', 1.6)); } break; }
       case 'kill': kill(e, load); break;
       case 'explode': explode(e, load); break;
       case 'zap': zap(e); break;
@@ -118,13 +121,13 @@ export function createVfx(ctx) {
 
   function beams(G, tick) {
     for (const b of G.beams) {
-      const k = clamp(b.t / 0.1, 0, 1), end = clamp((b.dur - b.t) / 0.14, 0, 1), w = b.w * 0.5 * k * (0.3 + 0.7 * end) * (1 + 0.06 * Math.sin(clock * 60)), sx = Math.sin(b.ang), cz = Math.cos(b.ang), L = b.len * Math.min(1, b.t / 0.07), y = b.y ?? 1.6, x0 = b.x + sx * 0.9, z0 = b.z + cz * 0.9, ex = b.x + sx * L, ez = b.z + cz * L, mx = (x0 + ex) / 2, mz = (z0 + ez) / 2, wid = Math.max(b.w, 0.8), tea = b.kind === 'tea';
-      if (w < 0.02) continue; const ok = b.ok, lit = tea ? 1 : 0.55; let ty = TB.TEA, c = C(ok ? '#ff7a08' : '#ff8a0e', ok ? 1.5 : 1.25), h = C(ok ? '#fff0a0' : '#ffd766', ok ? 2.5 : 1.9), ink = C('#5a1a06'), y1 = y;
+      const k = clamp(b.t / 0.1, 0, 1), end = clamp((b.dur - b.t) / 0.14, 0, 1), w = b.w * 0.5 * k * (0.3 + 0.7 * end) * (1 + 0.06 * Math.sin(clock * 60)), sx = Math.sin(b.ang), cz = Math.cos(b.ang), L = b.len * Math.min(1, b.t / 0.07), y = b.y ?? 1.6, off = b.kind === 'tea' ? 1.25 : 0.9, x0 = b.x + sx * off, z0 = b.z + cz * off, ex = b.x + sx * L, ez = b.z + cz * L, mx = (x0 + ex) / 2, mz = (z0 + ez) / 2, wid = Math.max(b.w, 0.8), tea = b.kind === 'tea';
+      if (w < 0.02) continue; const ok = b.ok, lit = tea ? 1 : 0.55; let ty = TB.TEA, c = C(ok ? '#ff7404' : '#ff8a0e', ok ? 1.15 : 1.2), h = C(ok ? '#ffd640' : '#ffd766', ok ? 1.75 : 1.6), ink = C('#5a1a06'), y1 = y;
       if (b.kind === 'flare') { ty = TB.FLARE; c = C('#d4060e', 1.15); h = C('#ff3a0c', 1.35); ink = C('#2a0208'); } else if (b.kind === 'shades') { ty = TB.SHADES; c = C('#ff0a28', 1.2); h = C('#ff5a6a', 1.35); ink = C('#14000a'); } else if (b.kind === 'quasar') { ty = TB.QUASAR; c = C('#e01090', 1.15); h = C('#ff6ad8', 1.25); ink = C('#2a0230'); }
-      if (y > 2.4) y1 = 1; tubes.put(ty, x0, y, z0, mx, (y + y1) / 2, mz, ex, y1, ez, w * (tea ? 0.62 : 0.9), w, c, h, ink, tea ? 0.12 : 0.07, (b.x + b.z) % 1);
-      ps.put(T.glowI, x0 + sx * 0.4, y, z0 + cz * 0.4, 0, 0, 0, wid * 0.95 * end, c, h); gr.put(GR.LIGHT, mx, mz, wid * 2.1, L * 0.56, 0, c, h, 0.55 * end * lit, b.ang); gr.put(GR.LIGHT, ex, ez, wid * 3, wid * 3, 0, c, h, 0.6 * end * lit);
+      if (y > 2.4) y1 = 1; tubes.put(ty, x0, y, z0, mx, (y + y1) / 2, mz, ex, y1, ez, tea ? Math.min(w * 0.2, 0.3) : w * 0.9, w, c, h, ink, tea ? 0.12 : 0.07, (b.x + b.z) % 1);
+      ps.put(T.glowI, x0 + sx * 0.4, y, z0 + cz * 0.4, 0, 0, 0, Math.min(wid * 0.8, 1.7) * end, c, h); const lw = Math.min(wid * 2.1, 4.5); gr.put(GR.LIGHT, mx, mz, lw, L * 0.56, 0, c, h, 0.4 * end * lit, b.ang); gr.put(GR.LIGHT, ex, ez, Math.min(wid * 3, 7), Math.min(wid * 3, 7), 0, c, h, 0.45 * end * lit);
       if (tick) {
-        if (tea) { ps.spawn(T.splash, ex + S(0.5), 0.1, ez + S(0.5), 0, 0, 0, wid * 0.7, 1, c, h); for (let i = 0; i < 3; i++) ps.spawn(T.drop, ex, y1, ez, S(9) + sx * 6, R(5, 13), S(9) + cz * 6, 1 + wid * 0.15, 1); const u = rnd() * L; if (rnd() < 0.35) ps.spawn(T.curl, b.x + sx * u, y + w, b.z + cz * u, S(1.5), 3, S(1.5), 0.9, 0.9); ps.spawn(T.steam, ex, 1.2, ez, S(5), 3, S(5), 0.6 + wid * 0.2, 1); const v = rnd() * L; ps.spawn(T.drop, b.x + sx * v, y, b.z + cz * v, sx * 14 + cz * S(7), R(3, 8), cz * 14 - sx * S(7), 0.8, 0.8); if (rnd() < 0.35) gr.add(GR.SPLAT, ex + S(1.4), ez + S(1.4), wid * 0.9, wid * 0.9, 1.2, C('#c85a08'), C('#ffcf5a', 1.3), 0.8, rnd() * 6, 0, 0, rnd()); }
+        if (tea) { ps.spawn(T.splash, ex + S(0.5), 0.1, ez + S(0.5), 0, 0, 0, wid * 0.7, 1, c, h); for (let i = 0; i < 3; i++) ps.spawn(T.drop, ex, y1, ez, S(9) + sx * 6, R(5, 13), S(9) + cz * 6, 1 + wid * 0.15, 1); const u = rnd() * L; if (rnd() < 0.35) ps.spawn(T.curl, b.x + sx * u, y + w, b.z + cz * u, S(1.5), 3, S(1.5), 0.9, 0.9); ps.spawn(T.steam, ex, 1.2, ez, S(5), 3, S(5), Math.min(0.6 + wid * 0.2, 1.2), 1); const v = rnd() * L; ps.spawn(T.drop, b.x + sx * v, y, b.z + cz * v, sx * 14 + cz * S(7), R(3, 8), cz * 14 - sx * S(7), 0.8, 0.8); if (rnd() < 0.35) gr.add(GR.SPLAT, ex + S(1.4), ez + S(1.4), wid * 0.9, wid * 0.9, 1.2, C('#c85a08'), C('#ffcf5a', 1.3), 0.8, rnd() * 6, 0, 0, rnd()); }
         else { ps.spawn(T.fire, ex, 1, ez, S(6), R(1, 5), S(6), 0.6 + wid * 0.25, 0.8, C('#5a1030'), h); for (let i = 0; i < 3; i++) ps.spawn(T.streakL, ex, y1, ez, S(14), R(4, 14), S(14), 1, 0.8, c, h); const v = rnd() * L; ps.spawn(T.streak, b.x + sx * v, y, b.z + cz * v, sx * 26 + S(4), S(4), cz * 26 + S(4), 1.4, 1.2, c, h); }
       }
     }
@@ -187,9 +190,10 @@ export function createVfx(ctx) {
     ps, fx,
     update(view) {
       const G = view.G, p = G.player; if (!glyphsReady && document.fonts?.check?.("56px 'Luckiest Guy'", '0123456789')) { drawGlyphs(); glyphsReady = true; }
-      if (view.reset) { ps.clear(); gr.clear(); walls.clear(); debris.clear(); shots.clear(); ult.clear(); goldTrail.clear(); for (const z of zaps) z.t = 9; bd.on = false; su.a = -1; skid = null; wasMax = false; prev = ''; clock = 0; ps.seed = (G.seed | 0) + 12345; zi = 0; emit = 0; }
+      if (view.reset) { ps.clear(); gr.clear(); walls.clear(); debris.clear(); shots.clear(); ult.clear(); goldTrail.clear(); for (const z of zaps) z.t = 9; bd.on = false; su.a = -1; skid = null; wasMax = false; prev = ''; clock = 0; ps.seed = (G.seed | 0) + 12345; zi = 0; emit = 0; heat = 0; hitTok = killTok = 14; }
+      np = p; { const c = camera.position, d = Math.max(4, Math.hypot(c.x - p.x, c.y - 1.4, c.z - p.z)); view.project(p.x, 1.5, p.z, nanP); const calm = G.mode === 'playing' || G.mode === 'bossIntro' ? 1 : G.mode === 'levelup' ? 0.8 : 0.4; V.uNan.value.set((nanP.x / view.W) * 2 - 1, 1 - (nanP.y / view.H) * 2, (3.1 / d) * camera.projectionMatrix.elements[5], calm * (p.ultT > 0 ? 0.85 : 1)); const el = ctx.renderer.domElement; V.uRes.value.set(el.width, el.height); }
       const cine = G.mode === 'scaleUp' || G.mode === 'victory' || G.mode === 'dead' || G.mode === 'levelup'; let dt = cine ? Math.max(view.simDt, app(view)) : view.simDt; if (G.mode === 'bossDie') dt = Math.max(dt, view.dt * lerp(0.35, 1, clamp((G.modeT - 1.6) / 0.4, 0, 1)));   // slow-mo first, full speed for the finale
-      clock += dt; ps.clock = clock; V.uClock.value = clock; V.uPx.value = Math.max(0.35, ctx.renderer.domElement.height / 1080);
+      cool(dt); clock += dt; ps.clock = clock; V.uClock.value = clock; V.uPx.value = Math.max(0.35, ctx.renderer.domElement.height / 1080);
       emit += dt; const tick = emit >= 1 / 40; if (tick) emit = Math.min(emit - 1 / 40, 1 / 40);
       ps.begin(); gr.begin(dt); walls.begin(dt); tubes.begin(); rb.begin(camera);
       events(view); const play = G.mode !== 'title' && G.mode !== 'intro';
@@ -200,5 +204,5 @@ export function createVfx(ctx) {
     },
   };
 }
-const EMPTY = { shots: [], eshots: [] };
+const EMPTY = { shots: [], eshots: [] }, nanP = {};
 const app = (view) => (view.app?.paused ? 0 : view.dt);

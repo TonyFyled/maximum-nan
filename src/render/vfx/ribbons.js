@@ -14,7 +14,7 @@ const FRAG = /* glsl */`
     else if (ty == 1) { float d = 1. - y; float z = vU.z; a *= smoothstep(0., .25, d) * z * z; c = mix(vC.rgb, vD.rgb, z * smoothstep(.3, 1., d)); add = .5; }
     else if (ty == 2) { float z = vU.z; float w = z; float s = step(.6, fract(vU.x * .7 + y * .5 - uClock * 3.)); a *= smoothstep(1., .82, y) * smoothstep(0., .4, z); c = mix(vC.rgb, vD.rgb, max(s * .7, step(y, .3))); add = .35; }
     else { a *= smoothstep(1., .5, y); c = mix(vC.rgb, vD.rgb, smoothstep(.6, .1, y)); add = 1.; }
-    if (a < .004) discard; gl_FragColor = vec4(c * a, a * (1. - add)); }`;
+    a *= clearNan(ty == 2 ? .8 : .25); if (a < .004) discard; gl_FragColor = vec4(c * a, a * (1. - add)); }`;
 
 export class Ribbons {
   constructor(scene, max = 9000) {

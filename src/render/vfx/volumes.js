@@ -34,7 +34,7 @@ const WF = /* glsl */`
     else {                                              // vortex of streaks
       float t = uClock; float g = (u * 2. + v * .55 - t * .55) * 9.; float gi = floor(g), gf = abs(fract(g) - .5) * 2.; float ph = h1(mod(gi, 18.) + seed); float al = fract(v * .9 - u * 1. - t * (.7 + ph) + ph * 7.); float w = smoothstep(al * .75, al * .75 - .12, gf) * smoothstep(0., .1, al) * step(.3, ph); float l = al * (1. - gf);
       float env = smoothstep(0., .12, v) * smoothstep(1., .55, v); a = w * env * (vF > 0. ? .22 : 1.) * vC.a; c = mix(vC.rgb, vD.rgb, smoothstep(.45, .8, l)); add = .6; }
-    if (ty != 4 && ty != 5) a *= vC.a; if (a < .004) discard; gl_FragColor = vec4(c * a, a * (1. - add));
+    if (ty != 4 && ty != 5) a *= vC.a; a *= clearNan(.12); if (a < .004) discard; gl_FragColor = vec4(c * a, a * (1. - add));
   }`;
 
 export class Walls {
@@ -84,7 +84,7 @@ const TF = /* glsl */`
     if (ty == 2) { float st = step(.5, fract(y * .16 - t * 4.)), z = step(.62, fract(y * .45 + sin(u * TAU * 2.) * .25 - t * 9.)); c = mix(vE.rgb, vC.rgb * .7, step(.2, f)); c = mix(c, vC.rgb * 1.15, step(.42, f)); c = mix(c, vD.rgb, step(.74, f + z * .1)); c = mix(c, vec3(1.9, 1.75, 1.6), step(.93, f + st * .035)); }      // sunglasses laser: black rim, crimson body, thin white-hot core
     else {
       float Y = y * vS, tt = t + vD.w * 7.; float w1 = sin(u * TAU * 3. + Y * .30 - tt * 7. + 1.2 * sin(Y * .42 - tt * 17.)), w2 = sin(u * TAU * 5. - Y * .22 - tt * 5. + 1.9 * w1), w3 = sin(Y * .8 - tt * 38. + w1 * 2.2 + u * TAU); float s = w1 * .46 + w2 * .4 + w3 * .26;
-      c = mix(vC.rgb * .5, vC.rgb, smoothstep(-.42, -.36, s)); c = mix(c, vD.rgb, smoothstep(.22, .28, s)); c = mix(c, ty == 0 ? vec3(2.4, 2.2, 1.7) : vD.rgb * 1.35, smoothstep(.70, .76, s));                 // toon liquid: 4 flat tones racing along the pour
+      c = mix(vC.rgb * .5, vC.rgb, smoothstep(-.42, -.36, s)); c = mix(c, vD.rgb, smoothstep(.22, .28, s)); c = mix(c, ty == 0 ? vec3(2.0, 1.85, 1.45) : vD.rgb * 1.35, smoothstep(.70, .76, s));                 // toon liquid: 4 flat tones racing along the pour
       if (ty == 1) c = mix(c, vec3(1.7, 1.1, .35), step(.93, f + s * .05)); if (ty == 3) { float rg = step(.84, fract(y * .16 - t * 2.6)); c = mix(c, vec3(.75, 1.7, 1.9), rg); }
       if (ty == 4) { vec2 g = vec2(u * 22., y * .9 - t * 14.); float st = h2(floor(g)); c = mix(c * vec3(.5, .4, 1.1) + vec3(.12, .0, .25), vec3(3.2, 3., 3.6), step(.86, st) * smoothstep(.45, .2, length(fract(g) - .5))); c = mix(c, vC.rgb, smoothstep(.3, .7, w1) * .55); }
       c *= mix(1., 1.2, smoothstep(.35, .95, f)); c = mix(c, vC.rgb * .32, smoothstep(.34, .2, f)); }
