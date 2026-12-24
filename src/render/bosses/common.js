@@ -56,7 +56,7 @@ const BREAK_A = /* glsl */`
     vec4 w = m * vec4(p, 1.); w.xyz += bd;`;
 const CRACK = /* glsl */`
       vec3 xEm = vec3(0.); float spec = 0.;
-      if (!gl_FrontFacing && uBreakT > 0.) { base = uCrackCol * .1; xEm = uCrackCol * (.25 + .9 * exp(-uBreakT * 2.2)); }
+      if (!gl_FrontFacing && uBreakT > 0.) { base = uInner * .1; xEm = uInner * (.25 + .9 * exp(-uBreakT * 2.2)); }
       else {
       /*DETAIL*/
       if (uCrack > 0.) {
@@ -68,7 +68,7 @@ const CRACK = /* glsl */`
 export function surf(S, o = {}) {
   const m = o.outline ? ink(o) : toon({ vertexColors: true, glow: true, ...o });
   Object.assign(m.uniforms, S, o.uniforms || {}); m.defines.CRS = (o.crackScale ?? 0.09).toFixed(4);
-  const decl = `uniform float uBreakT, uCrack, uTime; uniform vec3 uCrackCol; varying vec3 vOP, vON; ${DET_GLSL} ${o.decl || ''}`;
+  const decl = `uniform float uBreakT, uCrack, uTime; uniform vec3 uCrackCol, uInner; varying vec3 vOP, vON; ${DET_GLSL} ${o.decl || ''}`;
   m.vertexShader = m.vertexShader.replace('void main(){', BREAK_DECL + (o.vdecl || '') + '\n void main(){')
     .replace('vec3 p = position, n = normal;', `vec3 p = position, n = normal; vOP = position; vON = normal; ${o.vert || ''}`)
     .replace('vec4 w = m * vec4(p, 1.);', BREAK_A).replace('mat3(m) * smoothN', 'mat3(m) * BR * smoothN');
@@ -155,7 +155,7 @@ const BEAM_N = 14;
 export class Rig {
   constructor(ctx, o) {
     this.ctx = ctx; this.o = o; this.group = new THREE.Group(); this.group.visible = false; ctx.scene.add(this.group); this.inv = new THREE.Matrix4(); this.r = makeRng(o.seed || 9);
-    this.S = { uDet: { value: detailTex() }, uCrack: { value: 0 }, uCrackCol: { value: col(o.crackCol || '#ff8a2e').multiplyScalar(o.crackGlow ?? 2.4) }, uBreakT: { value: 0 }, uBreakO: { value: V() }, uBreakV: { value: o.breakV ?? 26 }, uBreakG: { value: o.breakG ?? 9 }, uFlash: { value: 0 } };
+    this.S = { uDet: { value: detailTex() }, uCrack: { value: 0 }, uCrackCol: { value: col(o.crackCol || '#ff8a2e').multiplyScalar(o.crackGlow ?? 2.4) }, uInner: { value: col(o.inner || o.crackCol || '#ff8a2e').multiplyScalar(2.2) }, uBreakT: { value: 0 }, uBreakO: { value: V() }, uBreakV: { value: o.breakV ?? 26 }, uBreakG: { value: o.breakG ?? 9 }, uFlash: { value: 0 } };
     this.inkMat = surf(this.S, { outline: true, thick: o.ink ?? 0.13, inkGlsl: o.inkGlsl, uniforms: o.inkUniforms }); this.mats = []; this.anchors = {}; this._anc = []; this.sheds = []; this.crack = 0; this.dieT = -1; this.tris = 0;
     this.A = { dt: 0, t: 0, st: 'idle', it: 99, wind: 0, act: 0, ap: 0, ph: 0, talk: 0, hurt: 0, look: 0, px: 0, pz: 0, dist: 20, first: true, prev: '' }; this._ad = 1;
     this.mkBeams(o.beamCol || o.crackCol || '#ff8a2e'); this.mkShadow(o.shadow ?? 5, o.shadowCol || '#0a0418', o.shadowA ?? 0.5);

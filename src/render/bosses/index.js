@@ -2,9 +2,11 @@
 import { createGnomezilla } from './gnomezilla.js';
 import { createBenjamin } from './benjamin.js';
 import { createMoon } from './moon.js';
+import { createSun } from './sun.js';
+import { createHeatdeath } from './heatdeath.js';
 import { STAGES } from '../../core/data.js';
 
-const MAKE = { gnomezilla: createGnomezilla, benjamin: createBenjamin, moon: createMoon };
+const MAKE = { gnomezilla: createGnomezilla, benjamin: createBenjamin, moon: createMoon, sun: createSun, heatdeath: createHeatdeath };
 let current = null;
 /** World position (unbent) of a named point on the live boss: 'mouth','eyeL','eyeR','handL','handR','core','top' ... or null. Also at view.bossAnchors. */
 export const bossAnchor = (name) => (current && current.rig.anchors[name]) || null;
