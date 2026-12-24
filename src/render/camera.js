@@ -47,7 +47,10 @@ export function createCamera(camera) {
       } else {                                                           // gameplay
         let td = 27, tp = 0.92;
         wl.set(p.x + Math.sin(p.aim) * 2.0, 1, p.z + Math.cos(p.aim) * 2.0);
-        if (b && b.state !== 'die') { const h = b.h || 16, d = Math.hypot(b.x - p.x, b.z - p.z); wl.x = lerp(p.x, b.x, 0.33); wl.z = lerp(p.z, b.z, 0.33); wl.y = 1 + h * 0.10; td = clamp(28 + d * 0.42 + h * 0.35, 34, 58); tp = 0.80; }
+        if (b && b.state !== 'die') {                                    // keep the whole boss (head included) and Nan in frame; go more top-down when it is between her and the lens
+          const h = b.h || 16, d = Math.hypot(b.x - p.x, b.z - p.z), front = clamp((b.z - p.z) / 16, 0, 1), tall = clamp((h + (b.y > 2 ? b.y - 6 : 0) - 14) / 14, 0, 1);
+          wl.x = lerp(p.x, b.x, 0.36); wl.z = lerp(p.z, b.z, lerp(0.4, 0.2, front)); wl.y = 1 + h * lerp(0.24, 0.05, front); td = clamp(31 + d * 0.42 + h * 0.52, 38, 64) + front * 6; tp = lerp(lerp(0.74, 0.62, tall), 1.18, front);
+        }
         if (p.ultT > 0) { td += 7; tp = 0.72; }
         if (p.maxNan > 0) td += 2;
         if (G.mode === 'dead') { td = 12; tp = 0.6; }
