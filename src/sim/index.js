@@ -5,6 +5,7 @@ import { STAGES, BOSSES, START_WEAPON, RANKS, WEAPONS, PASSIVES } from '../core/
 import { TAU, clamp } from '../core/rng.js';
 import { len, initPriv, emit, shake, hitstop } from './ctx.js';
 import { say, hush, updateVoice, PRI } from './voice.js';
+import { introCuts } from '../core/introClock.js';
 import { updatePlayer, updatePickups, updateUlt, startUlt, applyPassives, refreshMuls, magnetAll } from './player.js';
 import { updateCombo, updateBooms, startMaxNan, setRank, healPlayer, xpFor, removeEnemy, killEnemy, addScore, dropPickup } from './combat.js';
 import { updateWeapons, updateShots, updateBeams } from './weapons.js';
@@ -15,7 +16,7 @@ import { makeChoices, applyChoice, bestCard, autoBuild } from './upgrades.js';
 import { botInput, resetBot } from './bot.js';
 export { botInput };
 
-const INTRO = 7, BOSS_INTRO = 5.5, BOSS_DIE = 3.5, SCALE_UP = 4.2, SWAP = 2.0, ARRIVE = 1.15, MAX_SUB = 1 / 45;
+const INTRO = 7, BOSS_DIE = 3.5, SCALE_UP = 4.2, SWAP = 2.0, ARRIVE = 1.15, MAX_SUB = 1 / 45;
 const START_LVL = [1, 10, 20, 29, 37];
 
 export function createSim(opts = {}) {
@@ -66,7 +67,7 @@ function setMode(G, m) { const prev = G.mode; G.mode = m; G.modeT = 0; emit(G, {
 
 // ---------- transitions ----------
 function startPlaying(G, announce) { const S = G._; setMode(G, 'playing'); if (announce) { emit(G, { type: 'stage', stage: G.stage }); hush(G); S.introN = 0; say(G, 'stage' + G.stage, PRI.cine); } }
-function enterBossIntro(G) { const S = G._; hush(G); S.introN = 0; G.zones.length = 0; clearHostiles(G); if (!G.boss) makeBoss(G); else emit(G, { type: 'bossIntro', id: G.boss.id }); setMode(G, 'bossIntro'); G.boss.state = 'enter'; G.boss.t = 0; G.boss.dur = BOSS_INTRO; G.player.vx = G.player.vz = 0; }
+function enterBossIntro(G) { const S = G._; hush(G); S.introN = 0; G.zones.length = 0; clearHostiles(G); if (!G.boss) makeBoss(G); else emit(G, { type: 'bossIntro', id: G.boss.id }); setMode(G, 'bossIntro'); G.boss.state = 'enter'; G.boss.t = 0; G.boss.dur = introCuts(G.boss.id)[3]; G.player.vx = G.player.vz = 0; }
 function endBossIntro(G, skipped) { const b = G.boss; setMode(G, 'playing'); b.state = 'idle'; b.t = 0; b.dur = 0.9; b.wind = 0; if (skipped) hush(G); emit(G, { type: 'bossStart', id: b.id }); shake(G, 0.5); G.player.inv = Math.max(G.player.inv, 1.2); if (G.combo.n) G.combo.t = G.combo.max; }
 function killBoss(G) {
   const S = G._, b = G.boss, p = G.player; b.hp = 0; b.state = 'die'; b.t = 0; b.dur = BOSS_DIE; b.wind = 0; clearHostiles(G); S.dieT = 0; S.dieBig = false; S.introN = 0; hitstop(G, 0.2); emit(G, { type: 'bossDie', id: b.id, x: b.x, y: b.y, z: b.z });
@@ -93,7 +94,7 @@ export function stepSim(G, input, dt, realDt = dt) {
       for (const e of G.enemies) if (e.alive) { e.t += dt; e.spawnT = Math.min(1, e.spawnT + dt * 3); } if (G.modeT >= INTRO || (input.skip && G.modeT > 0.25)) startPlaying(G, true); break;
     }
     case 'levelup': if (!G.choices.length || (input.pick >= 0 && input.pick < G.choices.length)) { if (G.choices.length) applyChoice(G, G.choices[input.pick]); G.choices = []; G.pendingLevels = Math.max(0, G.pendingLevels - 1); S.lvlGap = 0.45; p.inv = Math.max(p.inv, 0.5); setMode(G, 'playing'); } base = 0.02; break;
-    case 'bossIntro': { const b = G.boss; b.t += realDt; b.rot = Math.atan2(p.x - b.x, p.z - b.z); p.face = p.aim = Math.atan2(b.x - p.x, b.z - p.z); cues(G, [[0.2, 'b_' + b.id], [2.05, 'v_' + b.id], [3.95, 'n_' + b.id]]); if (G.modeT >= BOSS_INTRO) endBossIntro(G); else if (input.skip && G.modeT > 0.3) endBossIntro(G, true); break; }
+    case 'bossIntro': { const b = G.boss; b.t += realDt; b.rot = Math.atan2(p.x - b.x, p.z - b.z); p.face = p.aim = Math.atan2(b.x - p.x, b.z - p.z); const cut = introCuts(b.id); cues(G, [[0.2, 'b_' + b.id], [cut[1], 'v_' + b.id], [cut[2], 'n_' + b.id]]); if (G.modeT >= cut[3]) endBossIntro(G); else if (input.skip && G.modeT > 0.3) endBossIntro(G, true); break; }
     case 'bossDie': {
       base = clamp(0.18 + Math.max(0, G.modeT - 1.6) * 0.35, 0.18, 0.8); G.dt = dt; G.t += dt; const final = G.boss.id === 'heatdeath'; if (!final) cues(G, [[1.3, 'k_' + G.boss.id]]); else cues(G, [[2.35, 'k_heatdeath']]);
       updateBossDie(G, realDt); magnetAll(G); const q = { ...emptyInput(), mx: input.mx * 0.5, mz: input.mz * 0.5 }; updatePlayer(G, q, dt); updateEnemies(G, dt); S.grid.build(G.enemies); updateShots(G, dt); updateBeams(G, dt); updateBooms(G, dt); updatePickups(G, dt);

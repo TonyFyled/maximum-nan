@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { clamp, damp } from '../../core/rng.js';
 import { U } from '../materials.js';
+import { introClock } from '../../core/introClock.js';
 import { V } from './util.js';
 export const TONEMAP = /* glsl */`
   vec3 tonemap(vec3 c){ c *= .78; vec3 s = .6 + .4 * (1. - exp(-(c - .6) / .4)); c = mix(c, s, step(.6, c)); float m = max(c.r, max(c.g, c.b)); return c; }
@@ -79,7 +80,7 @@ export function createPost(ctx) {
       case 'overflow': S.glitch = 1; S.ca = 0.02; break; case 'choose': if (e.overkill) { S.radial = 0.8; S.lines = 0.9; } break; case 'stage': if (G.mode === 'scaleUp') { flash('#fff6e0', '#2a0a3a', 0.05); S.radial = 1; S.lines = 1; } break; default:
     }
     S.lines = damp(S.lines, 0, 5, dt); S.radial = Math.max(0, S.radial - dt * 1.9); S.ca = damp(S.ca, 0, 6, dt); S.red = damp(S.red, 0, 5, dt); S.glitch = Math.max(0, S.glitch - dt * 1.3); S.impHold -= dt; if (S.impHold <= 0) S.imp = Math.max(0, S.imp - dt * 9);
-    let lines = S.lines, vig = 0.42; if (p.dash.t > 0) lines = Math.max(lines, 0.45); if (p.ultT > 0) { vig = 0.95; if (p.ultT > 0.6 && p.ultT < 3.4) S.ca = Math.max(S.ca, 0.0035); } if (G.mode === 'bossIntro') { vig = 0.8; lines = Math.max(lines, G.modeT > 1.9 && G.modeT < 3.7 ? 0.55 : 0); } if (p.maxNan > 0) lines = Math.max(lines, 0.2); if (G.mode === 'scaleUp') { lines = Math.max(lines, 0.5 * Math.sin(clamp(G.modeT / 4.2, 0, 1) * Math.PI)); vig = 0.7; } if (G.mode === 'bossDie') { if (G.modeT > 2.0 && o.bm < 2.0) { S.radial = 1; S.ca = 0.02; if (S.sinceFlash > 0.5) flash('#ffe600', '#2a0a3a', 0.05); } o.bm = G.modeT; vig = 0.7; } else o.bm = 0;
+    let lines = S.lines, vig = 0.42; if (p.dash.t > 0) lines = Math.max(lines, 0.45); if (p.ultT > 0) { vig = 0.95; if (p.ultT > 0.6 && p.ultT < 3.4) S.ca = Math.max(S.ca, 0.0035); } if (G.mode === 'bossIntro') { const bt = G.boss ? introClock(G.boss.id, G.modeT) : 0; vig = 0.8; lines = Math.max(lines, bt > 1.9 && bt < 3.7 ? 0.55 : 0); } if (p.maxNan > 0) lines = Math.max(lines, 0.2); if (G.mode === 'scaleUp') { lines = Math.max(lines, 0.5 * Math.sin(clamp(G.modeT / 4.2, 0, 1) * Math.PI)); vig = 0.7; } if (G.mode === 'bossDie') { if (G.modeT > 2.0 && o.bm < 2.0) { S.radial = 1; S.ca = 0.02; if (S.sinceFlash > 0.5) flash('#ffe600', '#2a0a3a', 0.05); } o.bm = G.modeT; vig = 0.7; } else o.bm = 0;
     // the last boss drains the colour out of everything
     let sat = 1, hue = 0; const b = G.boss; if (b && b.id === 'heatdeath' && G.mode !== 'bossIntro' && b.state !== 'die') { sat = [0.82, 0.55, 0.3][b.phase] ?? 1; hue = [0, 0.1, 0.2][b.phase] * Math.sin(view.t * 0.7); if (p.ultT > 0 || p.maxNan > 0) sat = 1; } if (G.mode === 'dead') sat = 0.25; S.sat = damp(S.sat, sat, 1.6, dt); S.hue = damp(S.hue, hue, 1.6, dt); S.vig = damp(S.vig, vig, 4, dt);
     const s = S.sat, c = Math.cos(S.hue), n = Math.sin(S.hue), k = 1 / 3, sq = Math.sqrt(k), a = c + (1 - c) * k, b1 = k * (1 - c) - sq * n, c1 = k * (1 - c) + sq * n, R = [a, b1, c1, c1, a, b1, b1, c1, a], lr = 0.25, lg = 0.6, lb = 0.15; const m = (i, l) => R[i] * s + l * (1 - s);

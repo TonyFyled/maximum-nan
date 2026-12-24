@@ -1,6 +1,7 @@
 // Cinematics + kinetic type: letterbox, cold open, stage card, NAN GROWS, boss intro (3 cuts), ultimate cut-in, callouts, subtitles.
 import { BOSSES, WEAPONS, RANKS, STAGES, ULTS } from '../core/data.js';
 import { clamp, damp, lerp, TAU } from '../core/rng.js';
+import { introClock } from '../core/introClock.js';
 import { INK, PINK, AMBER, CYAN, YEL, CREAM, PLUM, RED, FL, FB, FW, P, spr, blit, para, poly, star, rays, dots, vgrad, inked, panel, sty, colSty, ST, T, TB, N, E, wob, hash, seg, shade, K, textSpr, measure, fitLines, capH } from './kit.js';
 import { icon, nan, nanGlint } from './art.js';
 
@@ -71,7 +72,7 @@ export function createCine(ui) {
   }
   // ---------------------------------------------------------- boss intro
   function bossIntro(c, G) {
-    const t = G.modeT, id = G.boss.id, B = BOSSES[id], col = BOSSCOL[id], VW = ui.VW, po = ui.portrait, end = 1 - seg(t, 5.25, 5.5);
+    const id = G.boss.id, t = introClock(id, G.modeT), B = BOSSES[id], col = BOSSCOL[id], VW = ui.VW, po = ui.portrait, end = 1 - seg(t, 5.25, 5.5);
     if (t < 1.9) { const two = !po && measure(B.name, FW, 168) > VW * 0.84, f = fitLines(B.name, FW, po ? 62 : two ? 104 : 150, VW * 0.84, po ? 3 : 2), s = E.expo(seg(t, 0.2, 0.55)), hh = Math.round(f.lines.length * f.size * 0.98 + (po ? 40 : 40)), y = 1080 - ui.lbH - (po ? 54 : 58) - hh / 2, out = E.in(seg(t, 1.72, 1.9)); c.save(); c.translate((1 - s) * VW * 1.1 - out * VW * 1.2, 0); c.translate(VW / 2, y); c.rotate(-0.045); blit(c, panel('bi' + id + po, Math.round(VW * 1.12), hh, { fill: [shade(col, 0.15), col, shade(col, -0.45)], lean: 0, drop: 14, lw: 10, half2: 'rgba(20,10,30,.45)', gap: 26 }), 0, 0);
       f.lines.forEach((l, i) => { const q = seg(t, 0.42 + i * 0.12, 0.72 + i * 0.12); T(c, l, -VW * 0.44, (i - (f.lines.length - 1) / 2) * f.size * 0.98, NAME, f.size, 0, { sc: E.slam(q, 2.8), a: Math.min(1, q * 5) }); }); c.restore();
       const tq = E.back(seg(t, 0.95, 1.2)) * (1 - out); if (tq > 0.02) { const w = Math.min(VW * 0.86, measure(B.title, FB, 52) + 80); c.save(); c.translate(VW * (po ? 0.5 : 0.79), y + hh / 2 + (po ? 22 : 34)); c.rotate(-0.045); c.scale(tq, tq); blit(c, panel('bt' + id, Math.round(w), 70, { fill: [YEL, AMBER], lean: 24, drop: 8, lw: 7 }), 0, 0); T(c, B.title, 0, 1, ST.ink, 52, 0.5, { max: w - 44 }); c.restore(); } }

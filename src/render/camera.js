@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, ease } from '../core/rng.js';
 import { U } from './materials.js';
 import { BOSSES } from '../core/data.js';
+import { introDrift } from '../core/introClock.js';
 
 export function createCamera(camera) {
   const pos = new THREE.Vector3(0, 24, 22), look = new THREE.Vector3(), want = new THREE.Vector3(), wl = new THREE.Vector3(), foc = new THREE.Vector3();
@@ -32,11 +33,12 @@ export function createCamera(camera) {
         const q = clamp(mt / 6.5, 0, 1), d = lerp(9, 3.2, ease.inOut(q)), a = p.face + 0.35 - q * 0.3;
         want.set(p.x + Math.sin(a) * d, 2.3 + (1 - q) * 1.2, p.z + Math.cos(a) * d); wl.set(p.x, 1.95, p.z); wf = lerp(40, 26, q); k = 20;
       } else if (G.mode === 'bossIntro' && b) {                          // three angles: low hero shot, face close-up, Nan squaring up
-        const h = b.h || BOSSES[b.id].h, by = b.y || 0, c = mt < 1.9 ? 0 : mt < 3.7 ? 1 : 2, cy = by > 2 ? by : h * 0.55; if (c !== cut) { cut = c; snap = true; }
+        const bt = introDrift(b.id, mt);
+        const h = b.h || BOSSES[b.id].h, by = b.y || 0, c = bt < 1.9 ? 0 : bt < 3.7 ? 1 : 2, cy = by > 2 ? by : h * 0.55; if (c !== cut) { cut = c; snap = true; }
         const dx = p.x - b.x, dz = p.z - b.z, base = Math.atan2(dx, dz);
-        if (c === 0) { const a = base + 0.55 - mt * 0.07; want.set(b.x + Math.sin(a) * h * 1.75, 1.2 + mt * 0.8, b.z + Math.cos(a) * h * 1.75); wl.set(b.x, cy * 1.0, b.z); wf = 46; wr = 0.09; }
-        else if (c === 1) { const q = mt - 1.9, a = base - 0.25 + q * 0.06; const d = h * (1.15 - q * 0.08); want.set(b.x + Math.sin(a) * d, cy + h * 0.12, b.z + Math.cos(a) * d); wl.set(b.x, cy + h * 0.1, b.z); wf = 40; wr = -0.07; }
-        else { const q = mt - 3.7, a = base + 0.32 - q * 0.05; want.set(p.x + Math.sin(a) * (6.5 + q), 1.5, p.z + Math.cos(a) * (6.5 + q)); wl.set(lerp(p.x, b.x, 0.32), 2.4 + cy * 0.22, lerp(p.z, b.z, 0.32)); wf = 50; }
+        if (c === 0) { const a = base + 0.55 - bt * 0.07; want.set(b.x + Math.sin(a) * h * 1.75, 1.2 + bt * 0.8, b.z + Math.cos(a) * h * 1.75); wl.set(b.x, cy * 1.0, b.z); wf = 46; wr = 0.09; }
+        else if (c === 1) { const q = bt - 1.9, a = base - 0.25 + q * 0.06; const d = h * (1.15 - q * 0.08); want.set(b.x + Math.sin(a) * d, cy + h * 0.12, b.z + Math.cos(a) * d); wl.set(b.x, cy + h * 0.1, b.z); wf = 40; wr = -0.07; }
+        else { const q = bt - 3.7, a = base + 0.32 - q * 0.05; want.set(p.x + Math.sin(a) * (6.5 + q), 1.5, p.z + Math.cos(a) * (6.5 + q)); wl.set(lerp(p.x, b.x, 0.32), 2.4 + cy * 0.22, lerp(p.z, b.z, 0.32)); wf = 50; }
         k = 9;
       } else if (G.mode === 'bossDie' && b) {
         const h = b.h || 16, a = 0.4 + mt * 0.35; want.set(b.x + Math.sin(a) * h * 2.1, h * 0.7 + 3, b.z + Math.cos(a) * h * 2.1); wl.set(b.x, (b.y > 2 ? b.y : h * 0.45), b.z); wf = 46; k = 4;

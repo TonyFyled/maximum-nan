@@ -4,6 +4,7 @@ import { toon, ink, U, BEND_GLSL } from '../materials.js';
 import { merge, part } from '../geo.js';
 import { makeRng, clamp, damp, TAU } from '../../core/rng.js';
 import { BOSSES } from '../../core/data.js';
+import { introClock } from '../../core/introClock.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _n = V(), _q = new THREE.Quaternion(), _eu = new THREE.Euler(), DOWN = V(0, -1, 0);
@@ -186,11 +187,11 @@ export class Rig {
   begin(view, b) {
     const { G } = view, A = this.A, p = G.player, intro = G.mode === 'bossIntro', die = G.mode === 'bossDie' || b.state === 'die';
     if (this.texs && !this.texd && A.t > 0.02) { this.texd = true; for (const t of this.texs) t.redraw(); }   // fonts are guaranteed loaded by now
-    A.dt = G.mode === 'levelup' || view.app.paused ? 0 : intro || die ? view.dt : view.simDt; A.t += A.dt; A.it = intro ? G.modeT : 99; A.ph = b.phase; A.wind = b.wind;
+    A.dt = G.mode === 'levelup' || view.app.paused ? 0 : intro || die ? view.dt : view.simDt; A.t += A.dt; A.it = intro ? introClock(b.id, G.modeT) : 99; A.ph = b.phase; A.wind = b.wind;
     A.st = die ? 'die' : intro ? 'enter' : b.state; if (A.st !== A.prev || b.t < this._bt - 0.02 || (A.act > 0 && b.wind < 1)) { A.prev = A.st; A.act = 0; A.new = true; this._ad = 1; } else A.new = false; this._bt = b.t;   // a fresh attack OR the next wind-up of a multi-hit one
     if (b.wind >= 1 && !intro && !die) { if (A.act === 0) this._ad = Math.max(0.3, b.dur - b.t); A.act += Math.max(A.dt, 1e-5); } A.ap = clamp(A.act / this._ad, 0, 1); A.ad = this._ad;
     const dx = p.x - b.x, dz = p.z - b.z; A.px = p.x; A.pz = p.z; A.dist = Math.hypot(dx, dz); let l = Math.atan2(dx, dz) - b.rot; l = Math.atan2(Math.sin(l), Math.cos(l)); A.look = damp(A.look, clamp(l, -1.1, 1.1), 6, A.dt);
-    A.say = intro ? pulse(2.0, 2.12, 3.45, 3.7, G.modeT) : G.say && G.say.who === 'boss' ? 1 : 0; const T = intro ? G.modeT : view.t; A.talk = A.say * (0.3 + 0.7 * Math.pow(Math.abs(Math.sin(T * 8.6 + 0.6)), 0.7) * (0.65 + 0.35 * Math.sin(T * 3.1)));
+    A.say = G.say && G.say.who === 'boss' ? 1 : 0; const T = intro ? G.modeT : view.t; A.talk = A.say * (0.3 + 0.7 * Math.pow(Math.abs(Math.sin(T * 8.6 + 0.6)), 0.7) * (0.65 + 0.35 * Math.sin(T * 3.1)));
     for (const e of view.events) if (e.type === 'hit' && e.boss) A.hurt = Math.min(1, A.hurt + (e.crit ? 0.35 : 0.12)); A.hurt = damp(A.hurt, 0, 5, A.dt);
     if (die) this.dieT = this.dieT < 0 ? 0 : G.mode === 'bossDie' ? G.modeT : this.dieT + view.dt; else this.dieT = -1;
     this._ft += A.dt; if (b.flash > 0.9 && this._ft > 0.45) { this._ft = 0; this._fl = 1; } this._fl = damp(this._fl, 0, 15, A.dt); this.S.uFlash.value = die ? 0 : 0.26 * this._fl;   // under a full build b.flash never drops: pop, then cool down, so the boss keeps its colours
