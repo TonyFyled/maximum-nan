@@ -13,8 +13,11 @@
 //       "maxNan": 0,                          // > 0 adds the hands-in-the-air layer
 //       "bossId": null, "bossPhase": 0,       // boss id switches to the boss track, each phase lifts the key
 //       "hp": 1, "loops": ["tea"],            // sustained sounds: tea|flare|shades|quasar|pull
-//       "music": "stage2",                    // OPTIONAL override, for montages: title|intro|stage0-4|boss0-4|victory|dead|none. Changes cut on the exact frame
-//       "section": "C" } ],                   // OPTIONAL with music: start at this section (stage0 A B A2 C A3, stage1 V Ch Br Ch2, stage2 A B C A2, stage3 A B C A2, stage4 A B C C2, bossN H H2 T (boss4 also N), title A B A2 B2)
+//       "shot": "cold",                       // OPTIONAL. When the track differs across a shot boundary, a 1 s whoosh is laid before the cut and a crash + sub hit on it
+//       "music": "stage2:C" } ],              // OPTIONAL override (montages): "id", "id:section", "none" (silence) or "auto"/absent (follow the game state).
+//                                             //   While the value stays the same the song carries on across shots; a new value puts its first downbeat on exactly that frame.
+//   ids and sections (first = where it starts): title A B A2 B2 | intro A | stage0 A B A2 C A3 | stage1 V Ch Br Ch2 | stage2 A B C A2 | stage3 A B C A2 | stage4 A B C C2
+//       boss0 boss1 boss2 boss3 H H2 T | boss4 H H2 T N (N = Nan's theme returns in the major) | victory A B A2 | dead P A. Biggest: stage0:A3 stage1:Ch2 stage2:A2 stage3:A2 stage4:C2 boss4:N
 //   "events": [                               // the game's events verbatim (src/core/state.js) + t, and optionally pan (-1..1) and dist (world units from Nan)
 //     { "t": 1.25, "type": "kill", "etype": "gnome", "pan": -0.3, "dist": 9 },
 //     { "t": 2.00, "type": "say", "id": "ult0", "who": "nan", "text": "TEA TIME!", "dur": 2 },
@@ -30,14 +33,15 @@ let bank = null;
 window.renderTimeline = async (tl, voices, volumes) => {
   const SR = 48000, dur = tl.duration, ctx = new OfflineAudioContext(2, Math.ceil(dur * SR), SR), e = new Engine(ctx, { volumes, voices, lookahead: 0.05, offline: true, maxSfx: 64, bank: (bank ||= new Bank()) }); if (tl.solo) e.solo = new RegExp(tl.solo);
   const frames = [...tl.frames].sort((a, b) => a.t - b.t), events = [...(tl.events || [])].sort((a, b) => a.t - b.t); if (!frames.length) frames.push({ t: 0, mode: 'title', stage: 0 });
-  const ids = new Set(); let pm; for (const f of frames) { if (f.mode !== pm) { if (f.mode === 'scaleUp') e.upFrom = f.stage; pm = f.mode; } const id = e.trackFor(f); if (id) ids.add(id); } e.upFrom = undefined;
+  const ids = new Set(); let pm, ps, pid; const hit = (t) => events.some((v) => v.type === 'sfx' && v.name !== 'whoosh' && Math.abs(v.t - t) < 0.08); for (const f of frames) { if (f.mode !== pm) { if (f.mode === 'scaleUp') e.upFrom = f.stage; pm = f.mode; } const id = e.trackFor(f); if (id) ids.add(id);
+    if (f.shot !== undefined && ps !== undefined && f.shot !== ps && id !== pid && pid && id) { events.push({ t: Math.max(0, f.t - 1), type: 'sfx', name: 'whoosh' }); if (!hit(f.t)) events.push({ t: f.t, type: 'sfx', name: 'cut' }); } ps = f.shot; pid = id; } events.sort((a, b) => a.t - b.t); e.upFrom = undefined;
   const t0 = performance.now(); await e.init({ tracks: [...ids], sfx: 'all' }); await Promise.all([...ids].map((i) => e.load(i))); const loadMs = performance.now() - t0;
   // schedule in small slices, exactly like live play, so the graph stays small
   let fi = 0, ei = 0, held = frames[0], next = 0; const CH = 0.1, STEP = 1 / 60;
   const slice = (to) => { while (next < to && next < dur) { while (fi < frames.length && frames[fi].t <= next + 1e-6) held = frames[fi++]; while (ei < events.length && events[ei].t < next + STEP - 1e-6) { const v = events[ei++]; e.event(v, Math.max(v.t, ctx.currentTime), { pan: v.pan || 0, dist: v.dist || 0, stage: held.stage }); } e.music(held.modeT == null ? held : { ...held, modeT: held.modeT + next - held.t }, Math.max(next, ctx.currentTime)); next += STEP; } };
   slice(CH * 2); for (let t = CH; t < dur - 0.01; t += CH) ctx.suspend(t).then(() => { slice(t + CH * 2); ctx.resume(); });
   const t1 = performance.now(), b = await ctx.startRendering(), L = b.getChannelData(0), R = b.getChannelData(1); let peak = 0, bad = 0; const o = new Int16Array(L.length * 2); let seed = 1; const dither = () => { seed = (Math.imul(seed, 1103515245) + 12345) | 0; return (seed >>> 16) / 65536; };
-  for (let i = 0; i < L.length; i++) { for (let c = 0; c < 2; c++) { let x = (c ? R : L)[i]; if (!Number.isFinite(x)) { bad++; x = 0; } peak = Math.max(peak, Math.abs(x)); o[i * 2 + c] = Math.max(-32768, Math.min(32767, Math.round(x * 32767 + dither() - dither()))); } }
+  for (let i = 0; i < L.length; i++) { for (let c = 0; c < 2; c++) { let x = (c ? R : L)[i] * Math.min(1, (L.length - i) / 14400); if (!Number.isFinite(x)) { bad++; x = 0; } peak = Math.max(peak, Math.abs(x)); o[i * 2 + c] = Math.max(-32768, Math.min(32767, Math.round(x * 32767 + dither() - dither()))); } }
   window.__pcm = new Uint8Array(o.buffer); return { bytes: window.__pcm.length, peak, bad, loadMs: Math.round(loadMs), renderMs: Math.round(performance.now() - t1), stats: e.stats, tracks: [...ids], gates: undefined };
 };
 window.chunk = (a, n) => { const u = window.__pcm.subarray(a, a + n); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };`;

@@ -7,6 +7,7 @@ import { makeRng } from '../core/rng.js';
 import { LINES } from '../core/lines.js';
 import { compile, TRACKS } from './score.js';
 import { Bank } from './bank.js';
+const FXN = ['d:crash', 'd:revcym', 'd:riser', 'd:impact'];   // transition sounds every track uses
 
 const db = (x) => Math.pow(10, x / 20), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const BOSS_N = { gnomezilla: 0, benjamin: 1, moon: 2, sun: 3, heatdeath: 4 };
@@ -22,7 +23,7 @@ const SFX = {
   ui_move: [-19, 0.03, 3, 0, 0], ui_select: [-14, 0.05, 3, 0, 1], ui_back: [-15, 0.05, 3, 0, 0], ui_deny: [-13, 0.1, 2, 0, 0], levelup: [-6, 0.3, 1, 0, 1], card: [-8, 0.1, 2, 0, 1], overkill: [-4, 0.3, 1, 0, 1], rank: [-8, 0.2, 2, 0, 1], rankdown: [-17, 0.4, 1, 0, 0], maxnan: [-3, 1, 1, 0, 1], maxoff: [-11, 1, 1, 0, 1],
   u_whistle: [-7, 1, 1, 0, 1], u_organ: [-5, 1, 1, 0, 2], u_pour: [-4, 1, 1, 0, 0], u_splash: [-4, 1, 1, 0, 1], sting: [-3, 0.5, 1, 0, 2], bossstart: [-4, 0.5, 1, 0, 1], bossphase: [-4, 0.5, 1, 0, 1], bossdie: [-2, 1, 1, 0, 1], bossdiechoir: [-4, 1, 1, 0, 2],
   a_stomp: [-8, 0.2, 2, 0, 0], a_rod: [-10, 0.2, 2, 0, 0], a_gnomes: [-10, 0.2, 2, 0, 0], a_hands: [-9, 0.2, 2, 0, 0], a_bong: [-1, 0.4, 2, 0, 2], a_charge: [-9, 0.2, 2, 0, 0], a_bite: [-8, 0.2, 2, 0, 1], a_tides: [-9, 0.2, 2, 0, 0], a_craters: [-11, 0.2, 2, 0, 1], a_flare: [-8, 0.2, 2, 0, 0], a_spots: [-10, 0.2, 2, 0, 1], a_shades: [-7, 0.2, 2, 0, 1], a_freeze: [-9, 0.2, 2, 0, 2], a_entropy: [-11, 0.2, 2, 0, 1], a_collapse: [-7, 0.2, 2, 0, 1], eshoot: [-20, 0.09, 4, 0.1, 0, 'c'],
-  swell: [-3, 1, 1, 0, 1], land: [-2, 0.5, 1, 0, 1], scratch: [-7, 0.5, 1, 0, 0], ominous: [-9, 1, 1, 0, 1], who: [-5, 0.1, 3, 0, 2], overflow: [-7, 0.5, 1, 0, 0], dead: [-6, 1, 1, 0, 1], victory: [-4, 1, 1, 0, 1], sip: [-11, 0.5, 1, 0, 0], slurp: [-10, 0.5, 1, 0, 0],
+  whoosh: [-9, 0.3, 2, 0, 1], cut: [-5, 0.3, 2, 0, 1], swell: [-3, 1, 1, 0, 1], land: [-2, 0.5, 1, 0, 1], scratch: [-7, 0.5, 1, 0, 0], ominous: [-9, 1, 1, 0, 1], who: [-5, 0.1, 3, 0, 2], overflow: [-7, 0.5, 1, 0, 0], dead: [-6, 1, 1, 0, 1], victory: [-4, 1, 1, 0, 1], sip: [-11, 0.5, 1, 0, 0], slurp: [-10, 0.5, 1, 0, 0],
   l_tea: [-14, 0, 1, 0, 0], l_fire: [-14, 0, 1, 0, 0], l_pull: [-13, 0, 1, 0, 0], l_heart: [-14, 0, 1, 0, 0],
 };
 const VARIANTS = { needles: 4, cats: 5, dentures: 3, doily: 3, handbag: 2, yarn: 3, strike: 2, slam: 2, bounce: 3, hit: 5, bag: 3, saw: 3, crit: 3, bosshit: 4, k_ceramic: 4, k_pigeon: 4, k_rubber: 3, k_bin: 2, k_metal: 4, k_bigmetal: 2, k_squelch: 4, k_ufo: 2, k_beep: 2, k_rock: 3, k_fizz: 4, k_ice: 2, k_ghost: 4, k_cosmic: 2, crunch: 3, x_cat: 2, x_shell: 2, x_elite: 2, x_boss: 2, x_ult: 2, dash: 3, dashhit: 3, hurt: 2, ui_move: 3, rank: 3, who: 3, eshoot: 4 };
@@ -34,7 +35,7 @@ const LOOPS = { tea: 'l_tea', flare: 'l_fire', shades: 'l_fire', quasar: 'l_fire
 const EARLY = ['needles', 'hit', 'ui_move', 'ui_select', 'k_ceramic', 'k_pigeon', 'xp', 'crit', 'dash', 'slurp', 'scratch', 'who', 'land', 'ominous', 'cats', 'crunch', 'hurt', 'levelup', 'card', 'k_rubber', 'k_bin'];
 
 export class Engine {
-  constructor(ctx, { volumes = {}, voices = {}, lookahead = 0.13, worker = true, bank = null, maxSfx = 40, offline = false } = {}) {
+  constructor(ctx, { volumes = {}, voices = {}, lookahead = 0.13, worker = true, bank = null, maxSfx = 30, offline = false } = {}) {
     this.ctx = ctx; this.offline = offline; this.vol = { music: 0.7, sfx: 0.8, voice: 1, ...volumes }; this.voices = voices; this.look = lookahead; this.maxSfx = maxSfx; this.bank = bank || new Bank({ worker }); this.r = makeRng(4242);
     this.tracks = {}; this.cur = null; this.old = []; this.want = undefined; this.pending = null; this.maxOn = false; this.level = 0; this.slow = 1; this.slowSince = -9; this.key = 0;
     this.gates = {}; this.killT = []; this.xpN = 0; this.xpT = -9; this.loops = {}; this.live = []; this.voiceBuf = {}; this.duckEnd = -1; this.duckTo = 1; this.lastT = 0; this.stats = { peakNodes: 0, notes: 0, sfx: 0, dropped: 0, missing: 0 };
@@ -48,13 +49,13 @@ export class Engine {
     // master: glue -> limiter -> soft clip with a hard ceiling (-1.1 dBFS: a WaveShaper can never output more than its curve's last point)
     this.mix = G(1); const glue = comp(-15, 2.2, 0.012, 0.18, 10), trim = G(db(-3.4)), lim = comp(-5, 20, 0.002, 0.09, 2), out = G(db(-2.3)), clip = c.createWaveShaper(), n = 4097, curve = new Float32Array(n);
     for (let i = 0; i < n; i++) { const x = ((i / (n - 1)) * 2 - 1) * 2.5, a = Math.abs(x), k = 0.66, m = 0.88; curve[i] = Math.sign(x) * (a < k ? a : k + (m - k) * Math.tanh((a - k) / (m - k))); } clip.curve = curve; const pre = G(1 / 2.5);
-    this.master = G(1); const hp = F('highpass', 26); this.mix.connect(hp); hp.connect(glue); glue.connect(trim); trim.connect(lim); lim.connect(out); out.connect(this.master); this.master.connect(pre); pre.connect(clip); clip.connect(c.destination); this.out = clip;
+    this.master = G(1); const hp = F('highpass', 34); this.mix.connect(hp); hp.connect(glue); glue.connect(trim); trim.connect(lim); lim.connect(out); out.connect(this.master); this.master.connect(pre); pre.connect(clip); clip.connect(c.destination); this.out = clip;
     // music: tracks -> (pump) -> low-pass -> duck -> volume
     this.musIn = G(1); this.pump = G(1); this.pump.connect(this.musIn); this.musLP = F('lowpass', 20000, 0.6); this.musDuck = G(1); this.musVol = G(1); this.musIn.connect(this.musLP); this.musLP.connect(this.musDuck); this.musDuck.connect(this.musVol); this.musVol.connect(this.mix);
     // reverbs: hall for everything, one shared convolver
     this.hall = c.createConvolver(); this.hall.normalize = false; const hall = G(0.9); this.hall.connect(hall); hall.connect(this.mix); this.mSend = G(1); this.mDuckS = G(1); this.mSend.connect(this.mDuckS); this.mDuckS.connect(this.hall); this.sSend = G(1); this.sSend.connect(this.hall); this.vSend = G(1); this.vSend.connect(this.hall); this.revLevels = [0.05, 0.1, 0.18, 0.3, 0.45].map((v) => { const g = G(v); g.connect(this.mSend); return [v, g]; });
     // sfx: crunch bus gets its own fast compressor so 300 kills/s becomes texture instead of clipping
-    this.sfxVol = G(1); this.sfxDuck = G(1); this.sfxDuck.connect(this.sfxVol); this.sfxVol.connect(this.mix); this.crunch = G(1.5); const cc = comp(-22, 5, 0.003, 0.08, 8), ct = G(db(-6.5)); this.crunch.connect(cc); cc.connect(ct); ct.connect(this.sfxDuck);
+    this.sfxVol = G(1); this.sfxDuck = G(1); this.sfxVox = G(1); this.sfxDuck.connect(this.sfxVox); this.sfxVox.connect(this.sfxVol); this.sfxVol.connect(this.mix); this.crunch = G(1.5); const cc = comp(-22, 5, 0.003, 0.08, 8), ct = G(db(-6.5)); this.crunch.connect(cc); cc.connect(ct); ct.connect(this.sfxDuck);
     const pans = (dst) => [-0.8, -0.4, 0, 0.4, 0.8].map((p) => { let s; if (c.createStereoPanner) { s = c.createStereoPanner(); s.pan.value = p; } else s = G(1); s.connect(dst); return s; }); this.pansC = pans(this.crunch); this.pansM = pans(this.sfxDuck); this.sRev = [0.16, 0.4].map((v) => { const g = G(v); g.connect(this.sSend); return g; });
     // voices
     this.voxVol = G(1); const vh = F('highpass', 110), vp = F('peaking', 3000, 0.9), vc = comp(-20, 3.5, 0.004, 0.14, 6), vt = G(db(-5.5)); vp.gain.value = 2.5; this.voxIn = G(1); this.voxIn.connect(vh); vh.connect(vp); vp.connect(vc); vc.connect(vt); vt.connect(this.voxVol); this.voxVol.connect(this.mix); this.voxRev = G(0); vt.connect(this.voxRev); this.voxRev.connect(this.vSend);
@@ -67,16 +68,24 @@ export class Engine {
   // ---------- loading
   /** sfx: 'all' waits for everything; otherwise resolves once the essentials are in. tracks: ids to have ready */
   async init({ tracks = ['title', 'stage0'], sfx = 'early' } = {}) {
-    this.bank.want(['ir', 2.1, { bright: 7000, dark: 1300 }], true).then((b) => { this.hall.buffer = b; });
-    const load = (names, front) => names.flatMap((n) => Array.from({ length: VARIANTS[n] || 1 }, (_, v) => this.bank.want(['s', n, v], front))), rest = Object.keys(SFX).filter((n) => !EARLY.includes(n));
-    const a = load(EARLY), t = tracks.slice(0, 1).map((id) => this.load(id)), b = load(rest), t2 = tracks.slice(1).map((id) => this.load(id)), v = this.loadVoices(); await Promise.all(sfx === 'all' ? [...a, ...t, ...b, ...t2, v] : [...a, ...t]);
+    this.bank.want(['ir', 2.1, { bright: 7000, dark: 1300 }], 0).then((b) => { this.hall.buffer = b; });
+    const load = (names, prio) => names.flatMap((n) => Array.from({ length: VARIANTS[n] || 1 }, (_, v) => this.bank.want(['s', n, v], prio))), rest = Object.keys(SFX).filter((n) => !EARLY.includes(n));
+    const a = load(EARLY, 0), t = tracks.slice(0, 1).map((id) => this.load(id, 1)), b = load(rest, 2), t2 = tracks.slice(1).map((id) => this.load(id)), v = this.loadVoices(); await Promise.all(sfx === 'all' ? [...a, ...t, ...b, ...t2, v] : [...a, ...t]);
   }
   async loadVoices() { for (const [id, b64] of Object.entries(this.voices)) try { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const b = await this.ctx.decodeAudioData(u.buffer); this.voiceBuf[id] = { b, g: this.voiceGain(b) }; } catch (e) { console.warn('[audio] voice', id, e.message); } }
   voiceGain(b) { const d = b.getChannelData(0), n = Math.floor(b.sampleRate * 0.05); const e = []; for (let i = 0; i + n < d.length; i += n) { let s = 0; for (let j = 0; j < n; j++) s += d[i + j] ** 2; e.push(s / n); } e.sort((x, y) => y - x); const m = e.slice(0, Math.max(1, e.length >> 1)).reduce((x, y) => x + y, 0) / Math.max(1, e.length >> 1); return clamp(0.17 / Math.sqrt(m + 1e-9), 0.3, 8); }
   track(id) { return (this.tracks[id] ||= Object.assign(compile(id), { ready: false })); }
-  load(id, front = false) { const T = this.track(id); return (T.loading ||= Promise.all([...['d:crash', 'd:revcym', 'd:riser', 'd:impact'].map((n) => ['n', n, [], 0, {}]), ...[...T.notes.values()].map((n) => ['n', n.inst, n.n, n.d, n.o])].map((j) => this.bank.want(j, front))).then(() => { T.ready = true; })); }
+  /** queue a track's notes: the section it starts with first (quiet layers before loud ones), then the rest */
+  load(id, prio = 3, first = null) {
+    const T = this.track(id), sec = T.sections[first] ? first : T.form[0], jobs = new Map(), add = (k, p) => { const n = T.notes.get(k); if (n && !jobs.has(k)) jobs.set(k, [['n', n.inst, n.n, n.d, n.o], p]); };
+    if (T.loading && prio >= (T.prio ?? 9)) return T.loading; T.prio = prio;
+    for (const P of [...T.sections[sec].parts].sort((a, b) => (a.max ? 9 : a.lv) - (b.max ? 9 : b.lv))) for (const e of P.ev) add(e.k, Math.max(0, prio - 1)); for (const k of T.notes.keys()) add(k, prio);
+    const p = Promise.all([...jobs.values(), ...FXN.map((n) => [['n', n, [], 0, {}], prio])].map(([job, q]) => this.bank.want(job, q))).then(() => { if (T.loading === p) T.ready = true; }); return (T.loading = p);
+  }
+  /** can this section start now, at this intensity, without holes? */
+  playable(T, sec, f) { if (T.ready) return true; const lv = Math.min(3, Math.floor(f.intensity == null ? 2 : f.intensity * 4)), mx = f.maxNan > 0; return T.sections[sec].parts.every((P) => !(P.max ? mx : lv >= P.lv && lv <= P.hi) || P.ev.every((e) => this.bank.get(e.k) !== undefined)); }
   /** keep only these tracks in memory */
-  keepOnly(ids) { const keep = new Set(['d:crash', 'd:revcym', 'd:riser', 'd:impact'].map((n) => `${n}||0|{}`)); for (const id of ids) for (const k of this.track(id).notes.keys()) keep.add(k); for (const id in this.tracks) if (!ids.includes(id)) { this.tracks[id].ready = false; this.tracks[id].loading = null; } this.bank.prune(keep); }
+  keepOnly(ids) { const keep = new Set(FXN.map((n) => `${n}||0|{}`)); for (const id of ids) for (const k of this.track(id).notes.keys()) keep.add(k); for (const id in this.tracks) if (!ids.includes(id)) { this.tracks[id].ready = false; this.tracks[id].loading = null; this.tracks[id].prio = 9; } this.bank.prune(keep); }
 
   // ---------- sequencer
   /** start a track instance: its clock runs from `at`, notes are scheduled as `advance` reaches them */
@@ -133,7 +142,7 @@ export class Engine {
 
   // ---------- the director
   trackFor(f) {
-    if (f.music) return f.music === 'none' ? null : f.music; const m = f.mode; if (m === 'title') return 'title'; if (m === 'intro') return this.coldOpen ? null : 'intro'; if (m === 'bossDie') return null; if (m === 'dead') return 'dead'; if (m === 'victory') return 'victory'; if (m === 'bossIntro') return 'boss' + (BOSS_N[f.bossId] ?? f.stage);
+    if (f.music && f.music !== 'auto') return f.music === 'none' ? null : f.music.split(':')[0]; const m = f.mode; if (m === 'title') return 'title'; if (m === 'intro') return this.coldOpen ? null : 'intro'; if (m === 'bossDie') return null; if (m === 'dead') return 'dead'; if (m === 'victory') return 'victory'; if (m === 'bossIntro') return 'boss' + (BOSS_N[f.bossId] ?? f.stage);
     if (m === 'scaleUp') return 'stage' + (f.modeT < 2 && f.stage === this.upFrom ? (f.stage + 1) % 5 : f.stage); return f.bossId ? 'boss' + (BOSS_N[f.bossId] ?? f.stage) : 'stage' + (f.stage || 0);
   }
   music(f, when) {
@@ -142,15 +151,15 @@ export class Engine {
     // slow-mo: only a held slowdown bends the tape (hit-stop is far too short to wobble the band)
     const frozen = f.paused || f.mode === 'levelup'; if (ts > 0.55) this.slowSince = when; const held = when - this.slowSince > 0.12 && f.mode === 'playing', cine = f.mode === 'bossIntro' || f.mode === 'scaleUp';
     this.slowTarget = frozen || (held && !cine) ? 0.5 : 1; const cut = f.paused ? 420 : f.mode === 'levelup' ? 950 : held ? 700 : 20000; if (cut !== this.cut) { this.cut = cut; this.musLP.frequency.setTargetAtTime(cut, when, cut > 5000 ? 0.12 : 0.06); }
-    const want = this.trackFor(f), hold = f.mode === 'bossIntro' && !f.music ? 'X' : null;
+    const want = this.trackFor(f), forced = f.music && f.music !== 'auto', sect = forced ? f.music.split(':')[1] || f.section : null, hold = f.mode === 'bossIntro' && !forced ? 'X' : null;
     if (want !== this.want) {
       const prev = this.want; this.want = want; this.pending = null;
-      if (want === null) { if (f.mode === 'bossDie') { this.tapeStop(when); this.stopTrack(when + 0.05, 0.22); } else this.stopTrack(when, 0.03); }
-      else { const T = this.modeAt ?? when; let at = when, tau = 0.04; if (!f.music) { if (f.mode === 'scaleUp') at = T + 3.0; else if (f.mode === 'dead') at = T + 3.5; else if (f.mode === 'victory') at = T + 3.15; else if (f.mode === 'title' && prev) at = when + 0.4; } if (f.mode === 'dead' && !f.music) this.tapeStop(when); if (this.cur) this.stopTrack(when, f.mode === 'dead' ? 0.2 : f.music ? 0.02 : tau); this.pending = { id: want, at: Math.max(at, when), hold, section: f.section, since: when }; }
-      if (want) { this.load(want, true); this.preloadAfter(want, f); }
+      if (want === null) { if (f.mode === 'bossDie' && !forced) { this.tapeStop(when); this.stopTrack(when + 0.05, 0.22); } else this.stopTrack(when, 0.03); }
+      else { const T = this.modeAt ?? when; let at = when, tau = 0.04; if (!forced) { if (f.mode === 'scaleUp') at = T + 3.0; else if (f.mode === 'dead') at = T + 3.5; else if (f.mode === 'victory') at = T + 3.15; else if (f.mode === 'title' && prev) at = when + 0.4; } if (f.mode === 'dead' && !forced) this.tapeStop(when); if (this.cur) this.stopTrack(when, f.mode === 'dead' ? 0.2 : forced ? 0.012 : tau); this.pending = { id: want, at: Math.max(at, when), hold, section: sect, since: when }; }
+      if (want) { this.load(want, 1, sect || hold); this.preloadAfter(want, f); }
     }
     if (this.cur?.hold && !hold) { const x = this.cur; x.hold = null; const spb = 60 / x.T.bpm / this.slow, b = Math.ceil(x.beat - 1e-6); x.t += (b - x.beat) * spb; x.beat = 0; x.bar = -1; x.fi = 0; x.sec = x.T.form[0]; }   // boss fight begins: drop into the first section on the next beat
-    const p = this.pending; if (p && L >= p.at) { const T = this.track(p.id); if (T.ready || when - p.since > 4) { this.unbend(Math.max(p.at, when)); this.startTrack(p.id, Math.max(p.at, when + (T.ready ? 0 : 0.02)), p); this.pending = null; } }
+    const p = this.pending; if (p && L >= p.at) { const T = this.track(p.id); const sec = T.sections[p.section] ? p.section : p.hold || T.form[0]; if (this.playable(T, sec, f) || when - p.since > 9) { this.unbend(Math.max(p.at, when)); this.startTrack(p.id, Math.max(p.at, when), p); this.pending = null; } }
     if (this.cur) this.advance(L, f); this.runLoops(f, when); this.reap(when);
     const n = this.live.length + (this.cur ? this.cur.srcs.reduce((a, q) => a + (q.end > when ? 1 : 0), 0) : 0); if (n > this.stats.peakNodes) this.stats.peakNodes = n;
   }
@@ -176,7 +185,7 @@ export class Engine {
   say(e, t) {
     const who = e.who || LINES[e.id]?.who || 'nan', text = e.text || LINES[e.id]?.text || ''; let q = this.voiceBuf[e.id], b, g; if (q) { b = q.b; g = q.g; } else { b = this.bank.now(['b', who, text, Math.min(3.2, Math.max(1, (e.dur || 2.4) - 0.2))]); g = who === 'nan' ? 0.62 : 0.75; } if (!b) return;
     if (this.vox && this.vox.end > t) { this.vox.a.gain.setTargetAtTime(0, t, 0.02); try { this.vox.s.stop(t + 0.15); } catch { /* ended */ } }
-    const c = this.ctx, s = c.createBufferSource(), a = c.createGain(); s.buffer = b; a.gain.value = g; s.connect(a); a.connect(this.voxIn); this.voxRev.gain.setTargetAtTime({ ann: 0.34, boss: 0.4, nan: 0.1 }[who] ?? 0.1, t, 0.01); s.start(t); this.vox = { s, a, end: t + b.duration }; this.duck(who === 'nan' ? 0.5 : 0.4, t, b.duration * 0.92, 0.18); return b.duration;
+    const c = this.ctx, s = c.createBufferSource(), a = c.createGain(); s.buffer = b; a.gain.value = g; s.connect(a); a.connect(this.voxIn); this.voxRev.gain.setTargetAtTime({ ann: 0.34, boss: 0.4, nan: 0.1 }[who] ?? 0.1, t, 0.01); s.start(t); this.vox = { s, a, end: t + b.duration }; this.duck(who === 'nan' ? 0.42 : 0.36, t, b.duration * 0.92, 0.18); const q2 = this.sfxVox.gain; q2.cancelScheduledValues(t); q2.setTargetAtTime(0.62, t, 0.03); q2.setTargetAtTime(1, t + b.duration * 0.92, 0.15); return b.duration;
   }
   event(e, t, { pan = 0, dist = 0, stage = this.stage || 0 } = {}) {
     const far = -Math.min(9, dist / 7), at = { pan: pan * 0.8, vol: far }, big = 1 - 0.035 * stage;
@@ -201,7 +210,7 @@ export class Engine {
       case 'choose': this.play(e.overkill ? 'overkill' : 'card', t, { key: true }); if (e.overkill) this.duck(0.3, t, 1, 0.3); break;
       case 'rank': if (e.up === false) this.play('rankdown', t); else if (e.rank < 6) this.play('rank', t, { v: e.rank, key: true, rate: Math.pow(2, [0, 0, 2, 4, 5, 7, 9][clamp(e.rank | 0, 0, 6)] / 12) }); break;
       case 'maxNan': if (e.on === false) this.play('maxoff', t, { key: true }); else { this.play('maxnan', t, { key: true }); this.duck(0.45, t, 0.5, 0.4); } break;
-      case 'ult': this.play('u_whistle', t); this.play('u_organ', t + 1.17, { key: true }); this.play('u_pour', t + 1.2); this.play('u_splash', t + 4.15, { rate: big }); this.duck(0.3, t, 4.3, 0.5); this.sfxDuck.gain.setTargetAtTime(0.72, t + 1.2, 0.05); this.sfxDuck.gain.setTargetAtTime(1, t + 4.6, 0.3); break;
+      case 'ult': this.play('u_whistle', t); this.play('u_organ', t + 0.68, { key: true }); this.play('u_pour', t + 0.7); this.play('u_splash', t + 3.7, { rate: big }); this.duck(0.3, t, 3.8, 0.5); this.crunch.gain.setTargetAtTime(1, t + 0.7, 0.05); this.crunch.gain.setTargetAtTime(1.5, t + 4, 0.3); break;
       case 'bossIntro': { this.play('sting', t); const b = BOSS_IN[e.id]; if (b) this.play(b[0], t + b[1], { vol: -2 }); this.duck(0.35, t, 1.1, 0.5); break; }
       case 'bossStart': this.play('bossstart', t); break;
       case 'bossAttack': this.play('a_' + e.attack, t, { pan: at.pan * 0.6, rate: 1 }); if (e.attack === 'bong') this.duck(0.4, t, 0.8, 0.8); break;
@@ -211,11 +220,11 @@ export class Engine {
       case 'stage': if (this.mode !== 'scaleUp') { this.play('land', t, { key: true }); } break;
       case 'overflow': this.play('overflow', t); this.duck(0.12, t, 1.5, 0.3); break;
       case 'dead': this.play('dead', t); break;
-      case 'victory': this.play('victory', t); this.play('sip', t + 9); break;
+      case 'victory': this.play('victory', t); this.play('slurp', t + 1.1); this.play('sip', t + 10.6); break;
       case 'ui': this.play('ui_' + e.a, t); break;
       case 'sfx': this.play(e.name, t, { vol: e.vol || 0, rate: e.rate || 1, v: e.v ?? -1, key: !!e.key }); break;   // trailer: fire any sound by name
       case 'say': { const d = this.say(e, t) || 1.5;
-        if (e.id === 'intro1') this.slurpAt = this.play('slurp', t + Math.max(d + 0.1, 1.2)); else if (e.id === 'intro2') { this.coldOpen = true; this.want = null; this.stopTrack(t, 0.008); this.play('scratch', t); this.play('ominous', t + 0.35); } else if (e.id === 'intro3') for (let i = 0; i < 3; i++) this.play('who', t + 0.02 + (i * Math.max(d, 1.2)) / 3, { v: i, vol: i * 1.5 }); break; }
+        if (e.id === 'intro1') this.slurpAt = this.play('slurp', t + Math.max(d + 0.1, 1.2)); else if (e.id === 'intro2') { this.coldOpen = true; this.want = null; this.stopTrack(t, 0.008); this.play('scratch', t); this.play('ominous', t + 0.35); } else if (e.id === 'intro3') for (let i = 0; i < 3; i++) this.play('who', t + [0, 0.55, 1.15][i], { v: i, vol: i * 1.5 }); break; }
     }
   }
 }
