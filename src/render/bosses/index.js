@@ -21,7 +21,8 @@ export function createBosses(ctx) {
       const { G } = view, b = G.boss;
       if (!b) {
         if (live) { live.rig.hide(); live = null; } lastB = null; current = null; view.bossAnchors = null;
-        const id = STAGES[G.stage].boss; if (!built[id] && (wait += view.dt) > 0.6) { wait = 0; const r = get(id).rig; r.group.visible = true; ctx.renderer.compile(r.group, ctx.camera, ctx.scene); r.group.visible = false; }
+        const id = STAGES[G.stage].boss; if (!built[id] && (G.mode === 'scaleUp' || (wait += view.dt) > 0.6)) { wait = 0;      // mid-transition: build on the very frame the flash hides it
+          const r = get(id).rig; r.group.visible = true; ctx.renderer.compile(r.group, ctx.camera, ctx.scene); r.group.visible = false; }
         return;
       }
       const k = get(b.id); if (live && live !== k) live.rig.hide();
