@@ -1,0 +1,59 @@
+// LEVEL UP: three tea-tin cards. Hover / 1-2-3 / arrows + enter / pad / tap. Flies the chosen one into its slot.
+import { WEAPONS, PASSIVES } from '../core/data.js';
+import { clamp, damp, lerp, TAU } from '../core/rng.js';
+import { INK, PINK, AMBER, CYAN, YEL, CREAM, RED, FL, FB, FW, spr, blit, para, star, rays, dots, rr, vgrad, inked, panel, sty, ST, T, TB, E, wob, seg, shade, fitLines, hash } from './kit.js';
+import { icon } from './art.js';
+
+const OKD = { needles: 'The sky is mostly needles now.', teapot: 'Permanently on the boil.', handbag: 'More handbags. Same brick.', cats: 'It is raining cats. No dogs.', dentures: 'They have learned to hunt in packs.', doily: 'Frills of this calibre are illegal.', bingo: 'Every number is your number.', yarn: 'All eleven dimensions. Merino.' };
+const HEAD = sty('luh', { f: FB, fill: ['#fff', [0.4, '#fff3a0'], [0.52, YEL], [1, '#ff7a1a']], sw: 0.09, ext: 0.12, ec: PINK, half: 'rgba(255,46,136,.6)' });
+const def = (ch) => (ch.type === 'weapon' ? WEAPONS[ch.id] : PASSIVES[ch.id]) || WEAPONS.needles;
+
+function cardSpr(ch, po) {
+  const W = po ? 452 : 400, H = po ? 216 : 600, d = def(ch), ok = ch.overkill, col = d.color, key = `card|${ch.type}${ch.id}${ch.lvl}${ok ? 'ok' : ''}${ch.isNew ? 'n' : ''}|${po}`;
+  return spr(key, W, H, 34, (c) => {
+    const L = po ? 0 : 14; para(c, 10, 14, W, H, L); inked(c, INK, 12); para(c, 0, 0, W, H, L); c.fillStyle = ok ? vgrad(c, 0, H, '#fff6b8', [0.35, YEL], [0.7, '#ffb01f'], [1, '#ff7a1a']) : CREAM; c.fill(); c.save(); c.clip(); dots(c, 0, H * 0.55, W, H * 0.45, ok ? 'rgba(255,60,30,.4)' : 'rgba(255,181,46,.45)', 17, 0, 0.6); c.restore(); para(c, 0, 0, W, H, L); inked(c, null, 11);
+    const ax = po ? 14 : 22, ay = po ? 14 : 22, aw = po ? 180 : W - 44, ah = po ? H - 28 : 286;   // art window
+    c.save(); rr(c, ax, ay, aw, ah, 16); c.fillStyle = ok ? vgrad(c, ay, ay + ah, '#b3123c', '#4a0a3a') : vgrad(c, ay, ay + ah, shade(col, -0.1), shade(col, -0.62)); c.fill(); c.clip(); c.fillStyle = ok ? 'rgba(255,200,40,.5)' : 'rgba(255,255,255,.17)'; rays(c, ax + aw / 2, ay + ah / 2, 420, 16, 0.1); c.fill(); dots(c, ax, ay + ah * 0.35, aw, ah * 0.7, 'rgba(20,10,30,.34)', 16, 0, 0.62); c.restore(); rr(c, ax, ay, aw, ah, 16); inked(c, null, 8);
+    const is = po ? 150 : 246, ic = icon(ch.id, is), ix = ax + aw / 2, iy = ay + ah / 2 + (po ? -6 : 0); c.save(); c.filter = 'none'; c.globalAlpha = 0.4; c.fillStyle = INK; c.beginPath(); c.ellipse(ix, ay + ah - (po ? 16 : 24), is * 0.36, 11, 0, 0, TAU); c.fill(); c.restore(); c.drawImage(ic.cv, ix - ic.W / 2, iy - ic.H / 2, ic.W, ic.H);
+    // name
+    const nm = ok ? d.ok : d.name, tx = po ? 208 : 22, tw = po ? W - 226 : W - 44, ny = po ? 20 : 330, nh = po ? 78 : 92; c.save(); rr(c, tx, ny, tw, nh, 8); c.fillStyle = INK; c.fill(); const f = fitLines(nm, FL, po ? 30 : 42, tw - 22, 2); c.font = f.size + 'px ' + FL; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = ok ? YEL : '#fff'; f.lines.forEach((l, i) => c.fillText(l, tx + tw / 2, ny + nh / 2 + (i - (f.lines.length - 1) / 2) * f.size * 1.0 + f.size * 0.37)); c.restore();
+    // pips
+    const n = ch.type === 'weapon' ? 6 : d.max || 5, py = po ? 122 : 452, pw = po ? 24 : 36, x0 = po ? tx + pw / 2 : W / 2 - ((n - 1) * (pw + 7)) / 2; for (let i = 0; i < n; i++) { const x = x0 + i * (pw + (po ? 5 : 7)), on = i < ch.lvl, now = i === ch.lvl - 1; if (ch.type === 'weapon' && i === 5) { star(c, x + 2, py, pw * 0.74, pw * 0.36, 5, -Math.PI / 2); inked(c, on ? YEL : '#cdb8a0', po ? 4 : 5); } else { para(c, x - pw / 2, py - (po ? 8 : 11), pw, po ? 16 : 22, 6); inked(c, now ? PINK : on ? AMBER : '#dccbb0', po ? 4 : 5); } }
+    // description
+    const ds = ok ? OKD[ch.id] || d.desc : d.desc, dy = po ? 172 : 530, fd = fitLines(ds, FB, po ? 25 : 35, tw - 6, po ? 2 : 3); c.font = fd.size + 'px ' + FB; c.fillStyle = INK; c.textAlign = po ? 'left' : 'center'; fd.lines.forEach((l, i) => c.fillText(l, po ? tx : W / 2, dy + (i - (fd.lines.length - 1) / 2) * fd.size * 1.06 + fd.size * 0.33));
+    const cap = ch.type === 'weapon' ? 'WEAPON' : 'HOME COMFORT'; if (!po) { c.font = '22px ' + FL; const cw = c.measureText(cap).width + 34; para(c, W / 2 - cw / 2, 292, cw, 34, 12); inked(c, ok ? YEL : ch.type === 'weapon' ? PINK : CYAN, 5); c.fillStyle = ok || ch.type !== 'weapon' ? INK : '#fff'; c.textAlign = 'center'; c.fillText(cap, W / 2, 317); }
+  });
+}
+
+export function createLevelUp(ui) {
+  const U = { on: false, t: 0, ch: [], sel: 1, picked: -1, hov: [0, 0, 0], out: null, ref: null, denyT: 0 };
+  const open = (G) => { U.on = true; U.t = 0; U.ch = G.choices.map((q) => ({ ...q })); U.sel = Math.min(1, U.ch.length - 1); U.picked = -1; U.hov.fill(0); U.ref = G.choices; };
+  const rect = (i) => { const n = U.ch.length, po = ui.portrait; if (po) return { x: ui.VW / 2, y: 352 + i * 248, w: 452, h: 216, k: Math.min(1, (ui.VW - 30) / 452) }; const k = Math.min(1, (ui.VW - 90) / (n * 440 - 40)); return { x: ui.VW / 2 + (i - (n - 1) / 2) * 440 * k, y: 672, w: 400, h: 600, k }; };
+  const at = (x, y) => { for (let i = 0; i < U.ch.length; i++) { const r = rect(i); if (Math.abs(x - r.x) < (r.w / 2) * r.k + 8 && Math.abs(y - r.y) < (r.h / 2) * r.k + 8) return i; } return -1; };
+  const glow = (c, i, x, y, k, a) => { const ok = U.ch[i].overkill, po = ui.portrait, t = ui.t; if (ok) { const g = spr('okray', 500, 500, 0, (q) => { q.fillStyle = YEL; rays(q, 250, 250, 248, 18, 0, 0.5); q.fill(); const gr = q.createRadialGradient(250, 250, 120, 250, 250, 248); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, '#000'); q.globalCompositeOperation = 'destination-out'; q.fillStyle = gr; q.fillRect(0, 0, 500, 500); }, 0.7); blit(c, g, x, y, (po ? 1.05 : 1.75) * k, t * 0.35, a * 0.9); } };
+  const choose = (i) => { if (!U.on || U.picked >= 0 || i < 0 || i >= U.ch.length || U.t < 0.35) return; U.sel = i; U.picked = i; ui.pick = i; ui.emit('select'); };
+  function card(c, i, x, y, k, rot, a, sel) {
+    const ch = U.ch[i], ok = ch.overkill, po = ui.portrait, e = cardSpr(ch, po), t = ui.t; 
+    if (sel > 0.02) { const L = po ? 0 : 14, W = e.w, H = e.h; c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k); c.globalAlpha = a; para(c, -W / 2 - 15 * sel, -H / 2 - 15 * sel, W + 30 * sel, H + 30 * sel, L); c.lineWidth = 14 * sel; c.strokeStyle = ok ? '#fff' : YEL; c.stroke(); c.lineWidth = 30 * sel; c.globalAlpha = a * 0.25; c.stroke(); c.restore(); }
+    blit(c, e, x, y, k, rot, a); c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k); c.globalAlpha = a; const W = e.w, H = e.h;
+    if (ok) { const q = ((t * 0.55) % 1.6) / 1; if (q < 1.1) { c.save(); para(c, -W / 2, -H / 2, W, H, po ? 0 : 14); c.clip(); c.fillStyle = 'rgba(255,255,255,.3)'; const X = lerp(-W, W, q); c.beginPath(); c.moveTo(X, -H / 2); c.lineTo(X + 70, -H / 2); c.lineTo(X - 60, H / 2); c.lineTo(X - 130, H / 2); c.fill(); c.beginPath(); c.moveTo(X + 92, -H / 2); c.lineTo(X + 108, -H / 2); c.lineTo(X - 22, H / 2); c.lineTo(X - 38, H / 2); c.fill(); c.restore(); } for (let j = 0; j < 4; j++) { const z = Math.max(0, Math.sin(t * 3 + j * 1.9)); c.fillStyle = '#fff'; star(c, (hash(j + 2) - 0.5) * W * 0.95, (hash(j + 8) - 0.5) * H * 0.9, 24 * z, 4 * z, 4, 0.2); c.fill(); } }
+    if (ok || ch.isNew) { const s = 1 + 0.05 * Math.sin(t * 8); if (ok) { const rb = panel('okrb', 250, 58, { fill: ['#ff5a3c', RED, '#a8102c'], lean: 22, drop: 7, lw: 7 }); const X = po ? -W / 2 + 104 : 0, Y = po ? H / 2 - 30 : -H / 2 - 8; c.save(); if (po) c.scale(1, 1); blit(c, rb, X, Y, s * (po ? 0.72 : 1.12), -0.04); T(c, 'OVERKILL', X, Y, ST.gold, 48, 0.5, { sc: s * (po ? 0.72 : 1.12), rot: -0.04 }); c.restore(); } else { const st = spr('newst', 130, 130, 8, (q) => { star(q, 68, 70, 62, 44, 12, 0.1); q.fillStyle = INK; q.fill(); star(q, 65, 65, 62, 44, 12, 0.1); inked(q, PINK, 7); }); const X = W / 2 - (po ? 30 : 34), Y = -H / 2 + (po ? 18 : 26); blit(c, st, X, Y, s * (po ? 0.72 : 1), Math.sin(t * 2) * 0.1); T(c, 'NEW!', X, Y, ST.white, 42, 0.5, { sc: s * (po ? 0.72 : 1), rot: -0.12 }); } }
+    if (!ui.touch) { const X = -W / 2 + (po ? 8 : 8), Y = -H / 2 + (po ? 10 : 8), r = po ? 20 : 30; c.beginPath(); c.arc(X, Y, r, 0, TAU); inked(c, sel > 0.5 ? YEL : CREAM, 6); T(c, String(i + 1), X, Y + 1, ST.labInk, po ? 26 : 38, 0.5); } c.restore();
+  }
+  return {
+    U, choose,
+    update(view, dt) {
+      const { G } = view; if (view.reset) { U.on = false; U.out = null; } for (const e of view.events) if (e.type === 'choose' && U.on) { let i = U.ch.findIndex((q) => q.id === e.id); if (i < 0) i = Math.max(0, U.picked); U.sel = i; U.out = { ch: U.ch, i, t: 0, rects: U.ch.map((_, j) => rect(j)) }; U.on = false; }
+      if (G.mode === 'levelup' && G.choices.length && (!U.on || U.ref !== G.choices)) open(G); else if (G.mode !== 'levelup' && U.on) { U.on = false; } if (U.on) { U.t += dt; for (let i = 0; i < 3; i++) U.hov[i] = damp(U.hov[i], i === U.sel ? 1 : 0, 16, dt); } if (U.out && (U.out.t += dt) > 0.55) U.out = null;
+    },
+    act(a) { if (!U.on) return false; const n = U.ch.length; if (a === 'left' || a === 'up') { U.sel = (U.sel + n - 1) % n; ui.emit('move'); } else if (a === 'right' || a === 'down') { U.sel = (U.sel + 1) % n; ui.emit('move'); } else if (a === 'ok') choose(U.sel); return true; },
+    pointer(type, x, y) { if (!U.on) return false; const i = at(x, y); if (type === 'move') { if (i >= 0 && i !== U.sel && U.picked < 0) { U.sel = i; ui.emit('move'); } } else if (type === 'down') { if (i >= 0) { if (ui.touch && U.sel !== i) U.sel = i; choose(i); } } return true; },
+    draw(c, view) {
+      const VW = ui.VW, po = ui.portrait, G = view.G; if (U.out) { const o = U.out, t = o.t, keep = U.ch; U.ch = o.ch; for (let j = 0; j < o.ch.length; j++) { const r = o.rects[j]; if (j !== o.i) { const q = E.in(seg(t, 0, 0.28)); if (q < 1) card(c, j, r.x + (j - o.i) * 90 * q, r.y + q * 900, r.k, (j - o.i) * 0.3 * q, 1 - q * 0.5, 0); } } const r = o.rects[o.i], b = seg(t, 0, 0.16), f = E.in(seg(t, 0.2, 0.52)), S = ui.L.slot; glow(c, o.i, r.x, r.y, r.k, 1 - seg(t, 0.15, 0.35)); if (f < 1) card(c, o.i, lerp(r.x, S.x + 60, f), lerp(r.y, S.y, f) - Math.sin(f * Math.PI) * 120, r.k * (1 + 0.14 * E.out(b)) * lerp(1, 0.1, f), -0.35 * f, 1, 1 - f); U.ch = keep; }
+      if (!U.on) return; const t = U.t, a = E.out(seg(t, 0, 0.2)); c.fillStyle = `rgba(24,8,40,${0.74 * a})`; c.fillRect(0, 0, VW, 1080); const st = spr('lustripe|' + Math.round(VW), VW, 1080, 0, (x) => { x.save(); dots(x, 0, 700, VW, 400, 'rgba(255,46,136,.5)', 40, 0, 0.6); x.restore(); }, 0.6); c.globalAlpha = a; c.drawImage(st.cv, 0, 0, VW, 1080); c.globalAlpha = 1;
+      const hs = E.slam(seg(t, 0.02, 0.3), 2.4), hy = po ? 120 : 138; T(c, 'LEVEL UP!', VW / 2, hy, HEAD, po ? 108 : 176, 0.5, { sc: hs * (1 + 0.012 * Math.sin(ui.t * 5)), rot: -0.035, a: Math.min(1, seg(t, 0, 0.08)), max: VW - 40 }); const sb = E.back(seg(t, 0.2, 0.42)); if (sb > 0) { const w = po ? 300 : 420; blit(c, panel('lusub' + po, w, po ? 44 : 56, { fill: CREAM, lean: 18, drop: 6, lw: 6 }), VW / 2, hy + (po ? 80 : 118), sb, 0.012); T(c, G.pendingLevels > 0 ? 'PICK ONE. THEN ANOTHER.' : 'PICK ONE, DEAR.', VW / 2, hy + (po ? 81 : 119), ST.ink, po ? 32 : 44, 0.5, { sc: sb, rot: 0.012, max: w - 40 }); }
+      for (let j = 0; j < U.ch.length; j++) { const r = rect(j); glow(c, j, r.x, r.y, r.k, seg(t, 0.35 + j * 0.07, 0.6 + j * 0.07)); } for (let j = 0; j < U.ch.length; j++) { if (j === U.sel) continue; one(c, j, t); } if (U.sel >= 0) one(c, U.sel, t);
+    },
+  };
+  function one(c, i, t) { const r = rect(i), q = E.back(seg(t, 0.08 + i * 0.07, 0.44 + i * 0.07), 1.4), h = U.hov[i], pk = U.picked === i ? 0.05 : 0; if (q <= 0) return; const side = i - (U.ch.length - 1) / 2; card(c, i, r.x, r.y + (1 - q) * 900 - h * (ui.portrait ? 0 : 20), r.k * (1 + h * (ui.portrait ? 0.02 : 0.045) + pk), (ui.portrait ? 0 : side * 0.035) * (1 - h) + (1 - q) * side * 0.5 + h * Math.sin(ui.t * 3.2) * 0.012, 1, h); }
+}
