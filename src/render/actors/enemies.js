@@ -93,7 +93,7 @@ export function createEnemies(ctx) {
         const f = clamp(e.flash, 0, 1), k = e.scale * pop * (1 + f * 0.12); sy *= 1 - f * 0.14; sx *= 1 + f * 0.1; sz *= 1 + f * 0.1;
         let tint = null, ta = 0, ar = 0, ag = 0, ab = 0; if (e.elite) { tint = GOLD; ta = 0.35; glow += 0.22; ar = 2.4; ag = 1.35; ab = 0.12; } if (m.line) { ar = m.line[0]; ag = m.line[1]; ab = m.line[2]; }
         if (wu > 0.05) { const b = wu * (0.6 + 0.4 * Math.sin(T * 38)); tint = RED; ta = 0.62 * b; glow += 0.5 * b; ar = Math.max(ar, 2.6 * b); ag *= 1 - b; ab *= 1 - b; }
-        pick(e.type, x, y, z).add(x, y, z, rx, ry, rz, sx * k, sy * k, sz * k, f * f * 0.9, glow, tint, ta, ph, ar, ag, ab, mouth);
+        pick(e.type, x, y, z).add(x, y, z, rx, ry, rz, sx * k, sy * k, sz * k, f * f * 0.5, glow, tint, ta, ph, ar, ag, ab, mouth);
         shadows.add(e.x, e.z, m.sh * e.scale * pop, Math.max(0, y - 0.1) + (shy > 0 ? 0.3 : 0));
         if (e.elite) { const top = y + m.h * e.scale * sy * pop + 0.35 + Math.sin(T * 3) * 0.1; crown.add(e.x + Math.sin(ry) * rx * m.h, top, e.z + Math.cos(ry) * rx * m.h, 0.08 * Math.sin(T * 2.3), T * 1.8, 0.1, pop * (0.75 + 0.3 * e.scale), pop * (0.75 + 0.3 * e.scale), pop * (0.75 + 0.3 * e.scale), 0, 0.25 + 0.25 * Math.sin(T * 7), null, 0, 0, 1.6, 0.7, 0); }
       }
