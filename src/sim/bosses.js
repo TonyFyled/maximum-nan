@@ -8,7 +8,7 @@ import { eshoot, hostileBeam, spawnEnemy, clearHostiles } from './enemies.js';
 export function makeBoss(G) {
   const S = G._, id = STAGES[G.stage].boss, d = BOSSES[id], p = G.player; let x = p.x * 0.55, z = p.z * 0.55 - 23; const r = len(x, z), R = G.arenaR - 12; if (r > R) { x *= R / r; z *= R / r; }
   if (len(x - p.x, z - p.z) < 17) { const a = Math.atan2(-p.x, -p.z); x = p.x + Math.sin(a) * 22; z = p.z + Math.cos(a) * 22; }
-  const hp = d.hp * Math.pow(3, G.loop);
+  const hp = G.loop ? BOSSES.heatdeath.hp * Math.pow(2, G.loop) : d.hp;
   G.boss = { id, x, y: d.y, z, rot: Math.atan2(p.x - x, p.z - z), hp, maxHp: hp, phase: 0, state: 'enter', t: 0, dur: 5.5, wind: 0, flash: 0, r: d.r, h: d.h, seed: S.rng.int(1, 9999), vx: 0, vz: 0, bag: [], k: 0, n: 0, a: 0, x0: 0, z0: 0, tx: 0, tz: 0, c: 0, dirs: 1, last: '', y0: d.y };
   S.bossRate = 1 / 46; S.bossAcc = 0; S.bossSoft = 1; emit(G, { type: 'bossIntro', id }); return G.boss;
 }

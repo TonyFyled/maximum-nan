@@ -85,7 +85,7 @@ export function gainXp(G, v) {
   while (p.xp >= p.xpNext) { p.xp -= p.xpNext; p.level++; p.xpNext = xpFor(p.level); if (S.autoLevel) G.pendingLevels++; }
 }
 /** xp needed to go from level L to L+1 */
-export const xpFor = (L) => Math.round(Math.min(3.3 * L * L + 2 * L, 500) + 4 * Math.max(0, L - 12));
+export const xpFor = (L) => Math.round(Math.min(4 * L * L + L, 500) + 4 * Math.max(0, L - 12));
 
 // ---------- Nan's turn to suffer ----------
 export function hurtPlayer(G, dmg, x, z) {

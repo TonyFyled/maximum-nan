@@ -60,10 +60,10 @@ function dashPlough(G) {
 
 // ---------- pickups ----------
 export function updatePickups(G, dt) {
-  const S = G._, p = G.player, R = S.magR, P = G.pickups, drag = Math.exp(-5 * dt);
+  const S = G._, p = G.player, R = S.magR, P = G.pickups, R2 = R * R * (p.level < 3 && !G.stage ? 3.2 : 1), drag = Math.exp(-5 * dt);
   for (let i = 0; i < P.length; i++) {
     const k = P[i]; if (!k.alive) continue; k.t += dt; const dx = p.x - k.x, dz = p.z - k.z, d2 = dx * dx + dz * dz;
-    if (!k.mag) { if (k.vx || k.vz) { k.x += k.vx * dt; k.z += k.vz * dt; k.vx *= drag; k.vz *= drag; if (Math.abs(k.vx) + Math.abs(k.vz) < 0.05) k.vx = k.vz = 0; } if (d2 < R * R && k.t > 0.25) { k.mag = true; k.t = 0; const d = Math.sqrt(d2) || 1; k.vx = (-dx / d) * 7; k.vz = (-dz / d) * 7; } continue; }
+    if (!k.mag) { if (k.vx || k.vz) { k.x += k.vx * dt; k.z += k.vz * dt; k.vx *= drag; k.vz *= drag; if (Math.abs(k.vx) + Math.abs(k.vz) < 0.05) k.vx = k.vz = 0; } if (d2 < R2 && k.t > 0.25) { k.mag = true; k.t = 0; const d = Math.sqrt(d2) || 1; k.vx = (-dx / d) * 7; k.vz = (-dz / d) * 7; } continue; }
     const d = Math.sqrt(d2) || 1, s = Math.min(16 + k.t * 60, 62), q = 1 - Math.exp(-14 * dt); k.vx += ((dx / d) * s - k.vx) * q; k.vz += ((dz / d) * s - k.vz) * q; k.x += k.vx * dt; k.z += k.vz * dt;   // hop away, then home in
     if (d < 1.5 || d < s * dt * 1.2) {
       const kind = k.kind; S.pk.give(k); emit(G, { type: 'pickup', kind, x: p.x, y: 1.2, z: p.z });

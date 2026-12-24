@@ -6,18 +6,19 @@ import { bestCard } from './upgrades.js';
 import { BASE_SPD } from './player.js';
 
 const N = 20, NEAR = 90, SN = Array.from({ length: N }, (_, i) => Math.sin((i / N) * TAU)), CS = Array.from({ length: N }, (_, i) => Math.cos((i / N) * TAU));
-export function resetBot(G) { G._.bot = { ang: G.player.face, vx: 0, vz: 0, cost: new Float64Array(N + 1), q: new Int16Array(G.enemies.length), dashT: 1.5, pickAt: 1.6, tick: 0, want: G.player.face, wob: 0, gx: 0, gz: 0, goalT: 0, out: emptyInput(), panic: 0, spin: 1, spinT: 5 }; }
+export function resetBot(G) { G._.bot = { ang: G.player.face, vx: 0, vz: 0, cost: new Float64Array(N + 1), q: new Int16Array(G.enemies.length), dashT: 1.5, pickAt: 1.6, tick: 0, want: G.player.face, wob: 0, gx: 0, gz: 0, goalT: 0, out: emptyInput(), panic: 0, ultT: 0, spin: 1, spinT: 5 }; }
 
 export function botInput(G) {
   const S = G._, B = S.bot, p = G.player, i = B.out, r = S.brng; i.dash = i.ult = i.skip = false; i.pick = -1; i.aim = null;
   if (G.mode === 'levelup') { if (G.modeT > B.pickAt) { i.pick = bestCard(G); B.pickAt = 1.35 + r() * 0.5; } return i; }
   if (G.mode !== 'playing') { i.mx = i.mz = 0; return i; }
   const dt = Math.max(0.001, G.dt || 1 / 60), b = G.boss && G.boss.state !== 'die' ? G.boss : null; B.dashT -= dt; B.goalT -= dt; if ((B.spinT -= dt) <= 0) { B.spinT = 5 + r() * 6; B.spin = -B.spin; }
-  if ((B.tick++ & 1) === 0) think(G, S, B, p, b, r);
+  if (B.tick++ % 3 === 0) think(G, S, B, p, b, r);
   // steer: heading eases round (tight when something is about to hit), so lines are curves, not zigzags
   const urgent = B.panic > 3; B.ang += angDiff(B.ang, B.want) * Math.min(1, dt * (urgent ? 26 : 9)); const mag = B.still ? 0.15 : 1; i.mx = Math.sin(B.ang) * mag; i.mz = Math.cos(B.ang) * mag;
   if (B.dash) { B.dash = false; if (p.dash.cd <= 0 && p.dash.t <= 0) { i.dash = true; B.ang = B.dashAng; i.mx = Math.sin(B.ang); i.mz = Math.cos(B.ang); B.dashT = 1.4 + r() * 1.5; } }
-  if (p.ult >= 1 && p.ultT <= 0 && (b ? b.hp > b.maxHp * 0.12 && b.state !== 'stagger' : G.enemiesAlive > 150 || p.hp < p.maxHp * 0.35)) i.ult = true;
+  // the kettle: at once if there is an audience, and never held for more than two seconds
+  if (p.ult >= 1 && p.ultT <= 0) { B.ultT += dt; if (B.ultT > 2 || p.hp < p.maxHp * 0.35 || (b ? b.state !== 'stagger' && b.hp > b.maxHp * 0.12 : B.ultT > 0.15 && S.grid.query(G.enemies, p.x, p.z, 22, B.q) >= 40)) i.ult = true; } else B.ultT = 0;
   return i;
 }
 function goal(G, S, B, p, b) {                                                            // something worth driving at: biscuits when hurt, magnets, otherwise the richest patch of xp
@@ -26,8 +27,9 @@ function goal(G, S, B, p, b) {                                                  
 function think(G, S, B, p, b, r) {
   const E = G.enemies, c = B.cost; if (B.goalT <= 0) { B.goalT = 0.3; goal(G, S, B, p, b); } const sp = BASE_SPD * S.moveMul, n = Math.min(NEAR * 2, S.grid.query(E, p.x, p.z, 13, B.q)), hurtSoon = p.inv < 0.25; let best = 0, bs = 1e9, dens = 0;
   const cur = Math.atan2(p.vx, p.vz), swirl = b ? Math.atan2(p.x - b.x, p.z - b.z) + B.spin * 1.25 : cur + B.spin * 0.35;
+  const hole = G.zones.some((z) => z.shape === 'ring' && z.r > 40);                            // the one situation where parking is right: the safe circle of a collapse
   for (let k = 0; k <= N; k++) {
-    const still = k === N, dx = still ? 0 : SN[k], dz = still ? 0 : CS[k]; let s = still ? 1.6 : 0;
+    const still = k === N, dx = still ? 0 : SN[k], dz = still ? 0 : CS[k]; let s = still ? (hole ? 0.4 : 1e6) : 0;
     // enemies: soft field at two look-ahead times
     for (let q = 0; q < n; q++) { const e = E[B.q[q]]; for (let h = 0; h < 2; h++) { const t = h ? 0.55 : 0.22, X = p.x + dx * sp * t - (e.x + e.vx * t), Z = p.z + dz * sp * t - (e.z + e.vz * t), R = e.rr + 1.15, d2 = X * X + Z * Z; if (d2 < R * R) s += (e.state === 'charge' ? 7 : 2.6) * (h ? 0.6 : 1); else if (d2 < 40) s += (h ? 0.35 : 0.22) * (R * R) / d2; } if (e.state === 'windup' && e.d.arch === 'charger') { const X = p.x + dx * 6 - e.x, Z = p.z + dz * 6 - e.z, a = X * e.sx + Z * e.sz, w = Math.abs(X * e.sz - Z * e.sx); if (a > 0 && a < 20 && w < e.rr + 1.4) s += 2.2; } }
     // bullets: swept closest approach
@@ -37,7 +39,7 @@ function think(G, S, B, p, b, r) {
     for (let q = 0; q < G.beams.length; q++) { const m = G.beams[q]; if (!m.hostile) continue; for (let h = 1; h < 4; h++) { const t = h * 0.22, a = m.ang + (m.spin + (m.track ? 0.25 * Math.sign(angDiff(m.ang, Math.atan2(p.x - m.x, p.z - m.z))) : 0)) * t, sn = Math.sin(a), cs = Math.cos(a), X = p.x + dx * sp * t - m.x, Z = p.z + dz * sp * t - m.z, al = X * sn + Z * cs, w = Math.abs(X * cs - Z * sn); if (al > -1 && al < m.len && w < m.w0 / 2 + 1.7) s += 9; else if (al > 0 && w < m.w0 / 2 + 4) s += 1.6; } }
     // boss spacing, walls, taste
     const X = p.x + dx * 5, Z = p.z + dz * 5; if (b) { const d = len(X - b.x, Z - b.z), lo = b.r + 5.5; if (d < lo) s += (lo - d) * 1.9; if (b.state === 'charge' || b.state === 'stomp' || b.state === 'bite') s += d < lo + 3 ? 1.2 : 0; if (d > 21) s += (d - 21) * 0.35; }
-    const w = len(X, Z); if (w > G.arenaR - 9) s += (w - G.arenaR + 9) * 0.55; if (w > G.arenaR - 2) s += 5;
+    const w = len(X, Z); if (!b && w > 30) s += (w - 30) * 0.14; if (w > G.arenaR - 9) s += (w - G.arenaR + 9) * 0.55; if (w > G.arenaR - 2) s += 5;
     if (!still) { s -= (dx * B.gx + dz * B.gz) * B.gw; s -= Math.cos(angDiff(B.ang, (k / N) * TAU)) * 1.05; s -= Math.cos(angDiff(swirl, (k / N) * TAU)) * (b ? 0.9 : 0.35); }
     c[k] = s; if (s < bs) { bs = s; best = k; }
   }
