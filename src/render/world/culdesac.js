@@ -82,28 +82,30 @@ export function* build(S) {
   const SUNV = [0.42, 0.105, -0.9];
   // ---- houses + streetscape beyond the arena
   const semi = kit.semi(), garage = kit.garage(), car = kit.car(); yield;
-  const trees = [kit.tree(0), kit.tree(2.1), kit.poplar()], items = [], tall = []; const BR = ['#b8563f', '#a84a3e', '#c4694a', '#9c4a48'], RN = ['#f3dcb2', '#efc9a0', '#f7ead0', '#e8b99a'], DR = ['#e0355a', '#2f9db8', '#ffb52e', '#3f7d4e', '#7a4ac0', '#e8562a'], GR = [['#4f9440', '#6db04a'], ['#6f9a34', '#93b541'], ['#c98a2c', '#e0a63c'], ['#3f8048', '#58984e']], CR = ['#e8562a', '#3fa7c4', '#f2c230', '#7fae4a', '#c33a52', '#f3e6cc'];
-  const house = (o) => { const i = { g: semi, k: [r.pick(BR), r.pick(RN), r.pick(DR), r.pick(DR)], s: r.range(0.95, 1.06), ...o }; items.push(i); tall.push(i); };
-  const tr = (o, sc = r.range(0.85, 1.25)) => { const g = r.pick(GR); const i = { g: r.pick(trees), k: g, ry: r() * 6, s: sc, mot: [0, r.range(0.5, 0.9), 0, 0.022], ...o }; items.push(i); tall.push(i); };
+  const trees = [kit.tree(0), kit.tree(2.1), kit.poplar()], items = []; const BR = ['#b8563f', '#a84a3e', '#c4694a', '#9c4a48'], RN = ['#f3dcb2', '#efc9a0', '#f7ead0', '#e8b99a'], DR = ['#e0355a', '#2f9db8', '#ffb52e', '#3f7d4e', '#7a4ac0', '#e8562a'], GR = [['#4f9440', '#6db04a'], ['#6f9a34', '#93b541'], ['#c98a2c', '#e0a63c'], ['#3f8048', '#58984e']], CR = ['#e8562a', '#3fa7c4', '#f2c230', '#7fae4a', '#c33a52', '#f3e6cc'];
+  const house = (o) => { const i = { g: semi, k: [r.pick(BR), r.pick(RN), r.pick(DR), r.pick(DR)], s: r.range(0.95, 1.06), ...o }; items.push(i); };
+  const tr = (o, sc = r.range(0.85, 1.25)) => { const g = r.pick(GR); const i = { g: r.pick(trees), k: g, ry: r() * 6, s: sc, mot: [0, r.range(0.5, 0.9), 0, 0.022], ...o }; items.push(i); };
   for (let k = 0; k < PLOTS; k++) { if (k === PLOTS / 2) continue; const a = k * W; house(at(a, 77.5 + r.range(-0.5, 1.5))); const s = r() < 0.5 ? 1 : -1; { const [x, z] = local(k, s * 12.1, 77); items.push({ g: garage, x, z, ry: a + Math.PI, k: [r.pick(BR), null, r.pick(DR)] }); }
-    { const [x, z] = local(k, s * 12.1 + r.range(-0.4, 0.4), 67.5); const c = { g: car, x, z, ry: a + (r() < 0.5 ? 0 : Math.PI), k: [r.pick(CR)] }; items.push(c); tall.push(c); }
+    { const [x, z] = local(k, s * 12.1 + r.range(-0.4, 0.4), 67.5); const c = { g: car, x, z, ry: a + (r() < 0.5 ? 0 : Math.PI), k: [r.pick(CR)] }; items.push(c); }
     const [tx, tz] = local(k + 0.5, r.range(-1.5, 1.5), r.range(80, 86)); tr({ x: tx, z: tz }); if (r() < 0.7) { const [x, z] = local(k + 0.5, r.range(-4, 4), r.range(91, 98)); tr({ x, z }, r.range(1.2, 1.8)); } if (r() < 0.5) { const [x, z] = local(k, -s * 11.5, 66.8); tr({ x, z }, 0.6); }
     for (let i = 0; i < 3; i++) { const [x, z] = local(k, -s * (6.6 + i * 1.5), 65.6); items.push({ g: BIN, x, z, ry: a + Math.PI + r.range(-0.2, 0.2), k: [['#3f7d4e', '#3a6fb0', '#8a5a3a'][i]] }); } }
   yield;
+  const near = items.filter((i) => i.g !== garage), nNear = items.length;   // everything past here lives on the hills: no ink, no shadows
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { house({ x: s * 20.5, z: -101 - i * 21, y: hills(s * 20.5, -101 - i * 21, Math.hypot(20.5, 101 + i * 21)) - 0.6, ry: -s * Math.PI / 2 }); }
   for (let i = 0; i < 46; i++) { const a = r() * TAU, q = r.range(118, 190), x = Math.sin(a) * q, z = Math.cos(a) * q; if (Math.abs(x) < 34 && z < 0) continue; const y = hills(x, z, q) - 0.8; if (i % 4 === 0) house({ x, y, z, ry: r() * TAU, s: 1.15 }); else tr({ x, y, z }, r.range(1.5, 2.6)); }
   { const x = -62, z = -138, y = hills(x, z, Math.hypot(x, z)) - 0.5; items.push({ g: CHURCH(), x, y, z, ry: 0.5, s: 1.5 }); }
-  addProps(root, pack(items.filter((i) => i.g !== garage)), { thick: 0.075 }); yield;
+  const gNear = pack(near); addProps(root, gNear, { thick: 0.075 }); yield;
+  addProps(root, pack(items.slice(nNear)), { outline: false }); yield;
   // ---- street furniture: lamps, bunting, belisha beacons, washing lines, signs
   const st = [], lamp = kit.lamp(), LR = 63, NL = 18; for (let k = 0; k < NL; k++) { if (k === 9) continue; const a = (k + 0.5) * W; st.push({ g: lamp, ...at(a, LR) }); } st.push({ g: lamp, ...at(8.35 * W, LR) }, { g: lamp, ...at(9.65 * W, LR) });
   const bel = kit.belisha(); for (const s of [-1, 1]) for (const z of [-33, -41]) st.push({ g: bel, x: s * 7.4, z });
   const wash = kit.washing(); for (const k of [2, 6, 12, 16]) { const [x, z] = local(k + 0.48, 0, 68.5); st.push({ g: wash, x, z, ry: k * W + Math.PI + 0.1 }); }
   st.push(...items.filter((i) => i.g === garage)); const pb = kit.postbox(), ph = kit.phonebox(); { const [x, z] = local(8, 8.6, 62.4); st.push({ g: pb, x, z, ry: 8 * W + Math.PI }); const [u, v] = local(10, -8.6, 63); st.push({ g: ph, x: u, z: v, ry: 10 * W + Math.PI }); }
   { const flag = FLAGS(), CC = ['#ff2e88', '#ffe14d', '#2ec4ff', '#fff6e0', '#ff7a2e', '#5fd068']; let n = 0; for (let k = 0; k < NL; k++) { const a0 = (k - 0.5) * W, a1 = (k + 0.5) * W; const M = 12; for (let i = 0; i < M; i++) { const t = (i + 0.5) / M, a = a0 + (a1 - a0) * t, rr = LR - Math.sin(t * Math.PI) * 0.6, y = 7.1 - Math.sin(t * Math.PI) * 1.7; st.push({ g: flag, ...at(a, rr), y, k: [CC[n++ % 6]], sx: (W * LR) / M / 1.8, mot: [0, 2.6, 0, 0.16] }); } } }
-  addProps(root, pack(st), { thick: 0.05 }); yield;
+  const gSt = pack(st); addProps(root, gSt, { thick: 0.05 }); yield;
   // ---- boundary hedge on a brick kerb (r 61)
   const hb = kit.hedgeBlob(), hi = []; const NH = 190; for (let i = 0; i < NH; i++) { const a = (i / NH) * TAU; if (Math.abs(a - Math.PI) < 0.115) continue; hi.push({ g: hb, ...at(a, 61.7 + r.range(-0.12, 0.12)), ry: a, k: [r.pick(['#4c8f3a', '#5aa043', '#458836', '#67ab48'])], sx: 0.95, sy: r.range(0.86, 1.1) }); }
-  addProps(root, pack(hi), { thick: 0.06 }); yield;
+  const gHi = pack(hi); addProps(root, gHi, { thick: 0.06 }); yield;
   // ---- knee-high, squashable garden life
   const fl = [], fe = [], tu = []; const FC = ['#ff4f9a', '#ffd23e', '#ffffff', '#ff7a3a', '#b98aff', '#ff3b52'];
   for (let i = 0; i < 84; i++) { const a = (i / 84) * TAU, ring = i % 3; fl.push({ x: Math.sin(a) * (9.6 + ring * 0.7), z: Math.cos(a) * (9.6 + ring * 0.7), ry: r() * 6, s: r.range(0.85, 1.1), c: FC[ring === 1 ? 1 : ring === 0 ? 0 : 4] }); }
@@ -124,7 +126,7 @@ export function* build(S) {
   const q = [{ x: 0, z: -29.5, w: 7, h: 4.6, u: [0, 0, 512, 260], ry: 0 }, { x: 13.5, z: 15.5, w: 5.2, h: 2.9, u: [0, 0, 512, 260], ry: Math.atan2(13.5, 15.5) }, { x: Math.sin(-1.9) * 29.6, z: Math.cos(-1.9) * 29.6, w: 9.5, h: 5, u: [512, 20, 1024, 240], ry: -1.9 + Math.PI / 2 * 0 }, { x: Math.sin(1.25) * 29.4, z: Math.cos(1.25) * 29.4, w: 7, h: 3, u: [530, 270, 1024, 505], ry: 1.25 }, { x: Math.sin(-0.9) * 24.6, z: Math.cos(-0.9) * 24.6, w: 8.5, h: 1.25, u: [0, 400, 512, 478], ry: -0.9 }];
   const dm = new THREE.Mesh(decals(q, 1024, 512), fxMat('uniform sampler2D t; void main(){ vec4 k = texture2D(t, vUv); float g = ss(.30, .52, N(vL.xz * .22).g); vec3 c = lit(k.rgb * k.rgb, vec3(0., 1., 0.), 1.); gl_FragColor = vec4(c, k.a * mix(.45, .95, g)); }', { t: tx }, { additive: false })); dm.renderOrder = 1; dm.frustumCulled = false; root.add(dm); yield;
   // ---- ground (after shadows exist)
-  const sh = bakeShadow(S.renderer, [new THREE.Mesh(pack(tall)), new THREE.Mesh(pack(st)), new THREE.Mesh(pack(hi)), ...S.fields.map((f) => f.mesh)], [0.80, 0.36, -0.30], 104, 2048, 1.5); yield;
+  const sh = bakeShadow(S.renderer, [new THREE.Mesh(gNear), new THREE.Mesh(gSt), new THREE.Mesh(gHi), ...S.fields.map((f) => f.mesh)], [0.80, 0.36, -0.30], 104, 2048, 1.5); yield;
   S.ground = groundMesh(GROUND, { tS: sh.texture, uS: 104 }, { R: 300, segs: 160, step: 3, inner: 72, height: hills }); root.add(S.ground); S.clip = 215;
   // ---- sky, clouds, balloon
   S.sky = skyMesh(SKY, { uSunAt: new THREE.Vector3(...SUNV).normalize() });

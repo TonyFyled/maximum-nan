@@ -5,7 +5,7 @@ import { box, sph, ico, cyl, cone, torus, extrude, lathe, merge } from '../geo.j
 import { mkLook, mixLook, col, shared, groundMesh, skyMesh, pack, addProps, fxMat, edgeRing } from './lib.js';
 import * as kit from './kit.js';
 
-const PAL = 'uniform float uCold, uWarm, uAlive; vec3 mood(vec3 c){ float l = dot(c, vec3(.3, .55, .15)); c = mix(c, vec3(.70, .90, 1.18) * l, uCold * .78); return mix(c, vec3(1.45, .72, .22) * (l * .95 + .02) + c * .10, uWarm); }';
+const PAL = 'uniform float uCold, uWarm, uAlive; vec3 mood(vec3 c){ float l = dot(c, vec3(.3, .55, .15)); c = mix(c, vec3(.70, .90, 1.18) * l, uCold * .78); return mix(c, vec3(1.05, .50, .17) * (l * .62 + .008) + c * .42, uWarm); }';
 const GROUND = /* glsl */`
   ${PAL} uniform float uR, uBend; uniform vec3 uFocus, uBoss;
   float web(vec2 q, float k){ vec4 w = N(q * .5 + .13); float e = N(q + (w.rg - .5) * .16).a; return exp(-e * k) * ss(.28, .72, w.r); }
@@ -15,9 +15,9 @@ const GROUND = /* glsl */`
     vec3 c = mix(vec3(.006, .009, .040), vec3(.018, .014, .095), ss(.3, .7, N((p - par * 40.) * .006).r)); c += vec3(.045, .035, .34) * w3 * .80; c += vec3(.14, .13, .92) * w2 * w2 * .62; c += vec3(.20, .62, 1.15) * pow(w1, 2.) * .52; c += vec3(.9, 1.15, 1.3) * pow(w1, 9.) * .55;
     float gr = max(line((abs(fract(gp.x / 6.) - .5) - .5) * 6., .022), line((abs(fract(gp.y / 6.) - .5) - .5) * 6., .022)); c += vec3(.22, .34, .85) * gr * .26;
     for (int k = 0; k < 2; k++) { float f = float(k); vec2 q = (p - par * (4. + 16. * f)) * (.30 - .12 * f); vec2 i = floor(q), s = fract(q) - .5; float h = h21(i + f * 31.); if (h > .66 && fract(h * 37.) < uAlive + .08) { s -= (h22(i) - .5) * .5; s = rot(h * 40. + uTime * .05) * s; s.y *= 1.6 + 2. * fract(h * 7.); float d = length(s), an = atan(s.x, s.y); float arm = .55 + .45 * cos(an * 2. + log(d + .01) * 5.); vec3 g = mix(vec3(1.2, .55, .85), vec3(.5, .85, 1.35), fract(h * 91.)); c += (g * exp(-d * 17.) * arm * .75 + vec3(1.2, 1.1, 1.) * exp(-d * 60.)) * .8; } }
-    vec2 dd = p - uFocus.xz; vec3 nb = normalize(vec3(2. * uBend * dd.x, 1., 2. * uBend * dd.y)); float fr = pow(1. - sat(dot(-VD, nb)), 5.); c += vec3(.16, .14, .62) * fr * .55;
+    vec2 dd = p - uFocus.xz; vec3 nb = normalize(vec3(2. * uBend * dd.x, 1., 2. * uBend * dd.y)); float fr = pow(1. - sat(dot(-VD, nb)), 5.); c += mix(vec3(.09, .08, .42), vec3(.34, .12, .02), uWarm) * fr * .40;
     float rg = r - uR; float fz = ss(-3. - uCold * 24., 0., rg); if (fz > .001) { vec2 q = p * .055; float e = N(q + (N(q * 2.3).rg - .5) * .05).a, e2 = N(q * 2.7).a; float ic = max(ss(.05, .01, e), ss(.05, .015, e2) * .6); float th = ss(.62, .30, N(p * .03).r + (1. - fz) * .75); c = mix(c, vec3(.26, .44, .66), th * .42 * fz); c += vec3(.62, .95, 1.25) * ic * th * fz * .60; }
-    c = mood(c); c = mix(c, c + vec3(.55, .20, .04) * (.35 + .4 * n.r), uWarm);
+    c = mood(c); c = mix(c, c * 1.15 + mix(vec3(.060, .012, .010), vec3(.27, .085, .016), ss(.32, .70, n.r)) * .8, uWarm);
     float out1 = ss(0., 14., rg); c *= mix(1., mix(.62, .05, ss(59., 46., uR)), out1 * (1. - uWarm)); c = mix(c, mix(vec3(1.05, 1.55, 1.9), vec3(1.8, 1.1, .4), uWarm), fill(abs(rg) - .16) * .9 * (1. - uWarm)); c += mix(vec3(.25, .60, 1.2), vec3(1., .4, .1), uWarm) * exp(-abs(rg) * .9) * .30 * (1. - uWarm);
     if (r > 95.) { float k = ss(95., 235., r); if (N(p * .008).r * .7 + w1 * .5 < k * 1.02 - .12) GA = 0.; }
     FOGK = .75; return c;
@@ -25,20 +25,20 @@ const GROUND = /* glsl */`
 
 const SKY = /* glsl */`
   ${PAL} uniform float uDawn;
-  vec3 gal(vec3 D, vec3 dir, float sz, float tilt, float seed, vec3 A, vec3 B){ float cz = dot(D, dir); if (cz < .4) return vec3(0.); vec3 X = normalize(cross(vec3(0., 1., 0.), dir)), Y = cross(dir, X); vec2 q = rot(seed * 5.) * vec2(dot(D, X), dot(D, Y)) / (cz * sz); q.y /= tilt; float d = length(q); if (d > 1.7) return vec3(0.); float a = atan(q.x, q.y) + uTime * .02; float n = N(q * .16 + seed).g; float arm = pow(.5 + .5 * cos(a * 2. + log(d + .02) * 5.2 + (n - .5) * 1.4), 1.8); float f = exp(-d * 2.6) * ss(1.7, .9, d); vec3 c = mix(A, B, ss(.05, .75, d)) * f * (.16 + 1.5 * arm * (.45 + n)); c += vec3(1.3, 1.05, .85) * exp(-d * d * 60.) * 1.1; vec2 sq = q * 15., si = floor(sq); float sh = h21(si + seed * 9.); c += (B + .4) * step(.45, sh) * ss(.20, .04, length(sq - si - .5 - (h22(si) - .5) * .6)) * exp(-d * 1.3) * arm * 1.3 * ss(1.7, .9, d); return c; }
+  vec3 gal(vec3 D, vec3 dir, float sz, float tilt, float seed, vec3 A, vec3 B){ float cz = dot(D, dir); if (cz < .4) return vec3(0.); vec3 X = normalize(cross(vec3(0., 1., 0.), dir)), Y = cross(dir, X); vec2 q = rot((seed - .5) * 2.2) * vec2(dot(D, X), dot(D, Y)) / (cz * sz); q.y /= tilt; float d = length(q); if (d > 1.7) return vec3(0.); float a = atan(q.x, q.y) + uTime * .02; float n = N(q * .16 + seed).g; float arm = pow(.5 + .5 * cos(a * 2. + log(d + .02) * 5.2 + (n - .5) * 1.4), 1.8); float f = exp(-d * 2.6) * ss(1.7, .9, d); vec3 c = mix(A, B, ss(.05, .75, d)) * f * (.16 + 1.5 * arm * (.45 + n)); c += vec3(1.3, 1.05, .85) * exp(-d * d * 60.) * 1.1; vec2 sq = q * 15., si = floor(sq); float sh = h21(si + seed * 9.); c += (B + .4) * step(.45, sh) * ss(.20, .04, length(sq - si - .5 - (h22(si) - .5) * .6)) * exp(-d * 2.6) * arm * 1.6 * ss(1.7, .9, d); return c; }
   vec3 sky(vec3 D, float h, float az){
     float u = az / TAU; vec2 w = N(vec2(u * 2., EL * .33)).rg - .5; vec4 a = N(vec2(u * 2., EL * .36 + .2) + w * .20), b = N(vec2(u * 6., EL * 1.05) - w * .4 + .3);
     vec3 c = mix(vec3(.007, .010, .045), vec3(.028, .024, .175), ss(.34, .66, a.r)); c = mix(c, vec3(.075, .032, .29), ss(.56, .85, a.r * .7 + b.r * .3)); float wb = exp(-N(vec2(u * 3., EL * .52) + w * .14).a * 13.) * ss(.30, .65, a.r); c += vec3(.12, .20, .75) * wb * .50 + vec3(.5, .8, 1.2) * pow(wb, 5.) * .55;
     c += gal(D, normalize(vec3(-.42, .40, -.81)), .34, .42, .3, vec3(1.1, .62, .95), vec3(.32, .55, 1.35)) * ss(.0, .25, uAlive); c += gal(D, normalize(vec3(.70, .30, -.64)), .20, .30, .7, vec3(1.2, .7, .5), vec3(.85, .30, .95)) * ss(.30, .5, uAlive); c += gal(D, normalize(vec3(.35, .62, .70)), .30, .6, .5, vec3(.7, 1., 1.1), vec3(.3, .7, 1.2)) * ss(.5, .7, uAlive); c += gal(D, normalize(vec3(-.9, .16, .4)), .24, .35, .9, vec3(1.2, .8, .6), vec3(.5, .4, 1.3)) * ss(.6, .8, uAlive);
-    for (int k = 0; k < 2; k++) { float s = k == 0 ? 32. : 74.; vec3 q = D * s, i = floor(q); float hh = h21(i.xy + i.z * 17.3 + float(k) * 9.); if (hh > .82 && fract(hh * 173.) < uAlive + .04) { vec3 o = vec3(h22(i.xy + i.z * 3.1), h21(i.yz + 5.7)) - .5; float d = length(q - i - .5 - o * .5); c += mix(vec3(.7, .85, 1.3), vec3(1.2, .85, 1.0), fract(hh * 57.)) * (k == 0 ? ss(.14, .03, d) * 1.7 + ss(.36, .0, d) * .22 : ss(.16, .05, d) * .7); } }
-    c += vec3(.12, .14, .60) * exp(-abs(h) * 6.) * .42; c = mood(c) * (1. - .45 * uCold * (1. - uWarm));
+    for (int k = 0; k < 2; k++) { float s = k == 0 ? 32. : 74.; vec3 q = D * s, i = floor(q); float hh = h21(i.xy + i.z * 17.3 + float(k) * 9.); if (hh > .82 && fract(hh * 173.) < uAlive + .04) { vec3 o = vec3(h22(i.xy + i.z * 3.1), h21(i.yz + 5.7)) - .5; float d = length(q - i - .5 - o * .5); c += mix(vec3(.7, .85, 1.3), vec3(1.2, .85, 1.0), fract(hh * 57.)) * (k == 0 ? ss(.14, .03, d) * 1.7 + pow(ss(.36, .0, d), 3.) * .30 : ss(.12, .03, d) * .7); } }
+    c += vec3(.09, .10, .46) * exp(-abs(h) * 9.) * .32; c = mood(c) * (1. - .45 * uCold * (1. - uWarm));
     if (uWarm > .001) {                                                               // ---- sunrise the colour of a proper brew
       float da = mod(az - uDawn + PI, TAU) - PI; float dd = length(vec2(da, max(h, -.05) - .03)); float R = N(vec2(u * 2., EL * .5 + .1) + w * .25).r * .65 + N(vec2(u * 5., EL * 1.3 - uTime * .002) + w * .5).r * .35;
-      vec3 g = mix(vec3(2.1, 1.22, .42), vec3(1.45, .62, .12), ss(.0, .22, h)); g = mix(g, vec3(.88, .27, .075), ss(.16, .50, h)); g = mix(g, vec3(.34, .085, .075), ss(.42, .95, h)); g = mix(g, vec3(.13, .030, .095), ss(.85, 1.5, h));
-      float mk = ss(.50, .54, R) , mk2 = ss(.60, .64, R); g = mix(g, g * 1.30 + vec3(.34, .17, .06), mk * .75); g = mix(g, g + vec3(.55, .36, .16), mk2 * .70);                    // milk swirling in
-      float ray = .5 + .5 * sin(atan(h + .02, da) * 26. + uTime * .12); g += vec3(1.1, .58, .14) * ss(.35, .9, ray) * exp(-dd * 1.7) * .45; g += vec3(1.7, .95, .30) * exp(-dd * 2.6) * .8;
-      float disc = length(vec2(da * cos(EL), h - .015)); g = mix(g, vec3(2.0, 1.35, .55), ss(.36, .345, disc) * .55); g = mix(g, vec3(2.6, 1.9, .95), ss(.26, .25, disc)); g = mix(g, vec3(3.8, 3.2, 2.1), ss(.185, .178, disc));
-      g += c * .55 * ss(.35, 1., h); float rv = ss(-.10, .10, uWarm * 3.6 - dd - .1); c = mix(c, g, rv * ss(0., .25, uWarm)); c += vec3(2., 1.2, .5) * exp(-abs(uWarm * 3.6 - dd - .1) * 7.) * (1. - uWarm) * 1.2; }
+      vec3 g = mix(vec3(.86, .36, .070), vec3(.60, .185, .030), ss(.0, .20, h)); g = mix(g, vec3(.34, .078, .026), ss(.14, .48, h)); g = mix(g, vec3(.135, .028, .040), ss(.40, .92, h)); g = mix(g, vec3(.050, .014, .060), ss(.80, 1.4, h));
+      float mk = ss(.50, .54, R) , mk2 = ss(.60, .64, R); g *= .62 + .62 * ss(.30, .62, R); g = mix(g, g * 1.35 + vec3(.090, .036, .008), mk * .8); g = mix(g, g * 1.15 + vec3(.20, .105, .032), mk2 * .75);                    // milk swirling in
+      float ray = .5 + .5 * sin(atan(h + .02, da) * 26. + uTime * .12); g += vec3(.70, .27, .045) * ss(.35, .9, ray) * exp(-dd * 2.2) * .30; g += vec3(.85, .36, .070) * exp(-dd * 4.2) * .42;
+      float disc = length(vec2(da * cos(EL), h - .015)); g = mix(g, vec3(.98, .47, .10), ss(.30, .292, disc) * .55); g = mix(g, vec3(1.12, .66, .18), ss(.225, .218, disc)); g = mix(g, vec3(1.30, .98, .46), ss(.160, .154, disc));
+      g += c * .55 * ss(.35, 1., h); float rv = ss(-.10, .10, uWarm * 3.6 - dd - .1); c = mix(c, g, rv * ss(0., .25, uWarm)); c += vec3(1.2, .55, .14) * exp(-abs(uWarm * 3.6 - dd - .1) * 7.) * (1. - uWarm) * .8; }
     return c;
   }`.replace(/\bPI\b/g, '3.14159265');
 
@@ -58,7 +58,7 @@ export function* build(S) {
   const { root } = S, r = makeRng(1001);
   const L0 = mkLook({ sunDir: [0.55, 0.72, 0.42], sun: col('#cfe0ff', 1.02), sky: col('#8f86ff', 0.78), ground: col('#4a1a92', 0.85), rim: '#7fe4ff', rimAmt: 0.75, fog: col('#2a1a7a', 0.55), fogNear: 90, fogFar: 300, bend: S.bend, ink: '#0a0520' });
   const L1 = mkLook({ sunDir: [0.45, 0.80, 0.40], sun: col('#d8ecff', 0.92), sky: col('#9fb4cc', 0.72), ground: col('#3a4a6a', 0.85), rim: '#dff6ff', rimAmt: 0.85, fog: col('#33465e', 0.45), fogNear: 70, fogFar: 230, bend: S.bend, ink: '#0a0f1c' });
-  const L2 = mkLook({ sunDir: [0.50, 0.55, 0.60], sun: col('#ffdc9a', 1.30), sky: col('#ffb86a', 0.80), ground: col('#a8481e', 0.85), rim: '#fff0c0', rimAmt: 0.8, fog: col('#ff9a3a', 0.9), fogNear: 70, fogFar: 280, bend: S.bend, ink: '#2a0f08' });
+  const L2 = mkLook({ sunDir: [0.50, 0.55, 0.60], sun: col('#ffe2b0', 1.12), sky: col('#d99a78', 0.66), ground: col('#7a3420', 0.80), rim: '#ffd890', rimAmt: 0.75, fog: col('#b8561c', 0.42), fogNear: 80, fogFar: 320, bend: S.bend, ink: '#2a0f08' });
   S.look = mkLook({ sunDir: [0, 1, 0], rimAmt: 0, fogNear: 1, fogFar: 2, bend: 0 }); const tmp = mkLook({ sunDir: [0, 1, 0], rimAmt: 0, fogNear: 1, fogFar: 2, bend: 0 }); S.edge = col('#a8c8ff'); S.clip = 1e4;
   const uCold = shared(0), uWarm = shared(0), uAlive = shared(1), uBoss = shared(new THREE.Vector3()), mood = { uCold, uWarm, uAlive };
   S.ground = groundMesh(GROUND, { ...mood, uR: 60, uBoss }, { R: 260, segs: 128, step: 4, inner: 70 }); root.add(S.ground); yield;

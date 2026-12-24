@@ -16,13 +16,20 @@ const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t
 export function createWorld({ scene, camera, renderer }) {
   renderer.setClearColor(0x140a1e);
   const slots = DEFS.map(() => null), mixed = mkLook({ sunDir: [0, 1, 0], rimAmt: 0, fogNear: 1, fogFar: 2, bend: 0 });
-  let cur = -1, next = -1, zt = 0, age = 0, zooming = false; const tiny = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType });
+  let cur = -1, next = -1, zt = 0, age = 0, zooming = false; let tiny = null;
 
   // ---- lazy builder: each stage module exports `function* build(S)`; one step per frame when preloading
-  function begin(i) { const root = new THREE.Group(); root.visible = false; scene.add(root); const S = { i, renderer, root, updates: [], fields: [], look: null, sky: null, ground: null, bend: STAGES[i].bend, done: false, warm: 0 }; S.gen = DEFS[i].build(S); return (slots[i] = S); }
+  function begin(i) { const root = new THREE.Group(); root.visible = false; root.name = 'world' + i; scene.add(root); const S = { i, renderer, root, updates: [], fields: [], look: null, sky: null, ground: null, bend: STAGES[i].bend, done: false, warm: 0 }; S.gen = DEFS[i].build(S); return (slots[i] = S); }
   function step(S) { if (S.done) return true; if (S.gen.next().done) { S.done = true; S.gen = null; S.sky.visible = false; scene.add(S.sky); } return S.done; }
   function need(i) { const S = slots[i] || begin(i); while (!step(S)); return S; }
-  function warm(S) { S.warm = 1; const v = [S.root.visible, S.sky.visible]; S.root.visible = S.sky.visible = true; const o = renderer.getRenderTarget(); renderer.setRenderTarget(tiny); renderer.render(S.root, camera); renderer.render(S.sky, camera); renderer.setRenderTarget(o);[S.root.visible, S.sky.visible] = v; }   // force uploads + program links
+  // spread shader links + buffer uploads: first kick off one compile a frame, wait for the driver's threads, then touch one drawable a frame
+  // (same format + sample count as the real scene target, or the driver would build every pipeline again on first sight)
+  function warm(S, view) {
+    const smp = (view.quality ?? 1) < 0.7 ? 0 : 4; if (!tiny || tiny.samples !== smp) { tiny?.dispose(); tiny = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: true, samples: smp }); }
+    if (!S.queue) { S.queue = [S.sky]; S.root.traverse((o) => o.isMesh && S.queue.push(o)); S.w = 0; } const n = S.queue.length, k = S.w++, wait = 30;
+    if (k < n) { touch(S.queue[k], true); return; } if (k < n + wait) return; if (k < 2 * n + wait) { touch(S.queue[k - n - wait], false); return; } S.warm = 1; S.queue = null;
+  }
+  function touch(o, compileOnly) { const v = o.visible, f = o.frustumCulled; o.visible = true; o.frustumCulled = false; const rt = renderer.getRenderTarget(); renderer.setRenderTarget(tiny); if (compileOnly) renderer.compile(o, camera); else renderer.render(o, camera); renderer.setRenderTarget(rt); o.visible = v; o.frustumCulled = f; }
   function place(S, s, sy, p, y) { S.root.position.set(p.x * (1 - s), y, p.z * (1 - s)); S.root.scale.set(s, s * sy, s); S.root.updateMatrixWorld(); }
   function show(S, on) { S.root.visible = on; S.sky.visible = on; }
   function clean(S, G) { S.root.position.set(0, 0, 0); S.root.scale.set(1, 1, 1); S.sky.material.uniforms.uWipe.value = 0; S.sky.renderOrder = 1000; if (S.ground) S.ground.material.uniforms.uClip.value = 1e5; }
@@ -63,7 +70,7 @@ export function createWorld({ scene, camera, renderer }) {
       if (G.stage !== cur) snap(G.stage, view);
       const S = slots[cur]; age += dt; for (const f of S.fields) f.update(G, view.simDt || 0); tick(S, view); useLook(S.look);
       // preload the following stage a step at a time once things have settled (never on the title screen)
-      const n = cur + 1; if (n < DEFS.length && G.mode !== 'title' && age > 2.5) { const T = slots[n] || begin(n); if (!T.done) step(T); else if (!T.warm) warm(T); }
+      const n = cur + 1; if (n < DEFS.length && G.mode !== 'title' && age > 2.5) { const T = slots[n] || begin(n); if (!T.done) step(T); else if (!T.warm) warm(T, view); }
     },
   };
 }
