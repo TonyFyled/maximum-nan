@@ -32,7 +32,7 @@ const VERT = /* glsl */`
     } else {
       vec4 m = viewMatrix * vec4(bend(c), 1.);
       if (mode == 4) { vec3 upv = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); m.xyz += vec3(1., 0., 0.) * q.x * s + upv * (q.y + 1.) * s * i6.y; vL = vec2(-.6, .8); }
-      else { vec2 r = vec2(cr * q.x - sr * q.y, sr * q.x + cr * q.y); m.xy += r * s; vL = vec2(cr * -.6 + sr * .8, -sr * -.6 + cr * .8); }
+      else { vec2 r = vec2(cr * q.x - sr * q.y, sr * q.x + cr * q.y); m.xy += r * s; vL = vec2(cr * -.6 + sr * .8, -sr * -.6 + cr * .8); if (i5.x > 10.5 && i5.x < 11.5 && s > 2.5) m.xyz *= 1. - min(s * .9 / length(m.xyz), .4); }     // big bursts slide toward the lens so the floor never slices them
       gl_Position = projectionMatrix * m;
     }
     float ramp = smoothstep(.0, .55, k);
@@ -54,7 +54,7 @@ const FRAG = /* glsl */`
     if (sh == 0) { a = max(0., 1. - r); a *= a; c = mix(col, hot, a * a); }                                                          // soft glow
     else if (sh == 4) {                                                                                                              // cartoon puff: 3 tones, ink edge, comic dots, gets eaten from the lit side
       if (r > 1.) discard; float d = puffD(p, seed); float hr = mix(-.2, 1.25, smoothstep(.38, 1., k)); d = max(d, hr - length(p - vL * .42));
-      hot *= 1.4 / max(1.4, max(hot.r, max(hot.g, hot.b))); float l = puffD(p - vL * .2, seed); float ramp = smoothstep(.16, .56, k); float heat = smoothstep(1.05, 1.35, max(hot.r, hot.g)); vec3 hb = mix(hot, hot * vec3(1., .42, .22), heat * smoothstep(.03, .3, k)); vec3 mid = mix(hb, col, ramp);
+      hot *= 1.4 / max(1.4, max(hot.r, max(hot.g, hot.b))); float l = puffD(p - vL * .2, seed); float ramp = smoothstep(.30, .46, k); float heat = smoothstep(1.05, 1.35, max(hot.r, hot.g)); vec3 hb = mix(hot, hot * vec3(1.1, .30, .12), heat * smoothstep(.03, .3, k)); vec3 mid = mix(hb, col, ramp);
       vec3 lit = mix(mix(hb, vec3(1.5, 1.45, 1.2), .45), mix(col, vec3(1.), .32), ramp), sh_ = mix(hb * vec3(.95, .55, .5), col * .5 + vec3(.03, .0, .06), ramp);
       c = mix(mid, lit, step(l, -.2)); float s2 = dots(9.) * .55; c = mix(c, sh_, step(-.02 + (.33 - s2) * .42, l));
       a = cov(d); float iw = min(.08, px * uPx * 4.2) * smoothstep(1., .55, k); c = mix(c, uInk, smoothstep(-iw - px, -iw + px, d) * smoothstep(1.02, .7, k)); }
@@ -95,7 +95,7 @@ const FRAG = /* glsl */`
     else if (sh == 23) { float u = p.x * .5 + .5; float d = abs(p.y) - .9 * u; a = clamp(-d * 2.2, 0., 1.) * u * u; c = mix(col, hot, u * u * (1. - abs(p.y))); }           // motion swoosh
     else if (sh == 25) { float u = p.x * .5 + .5; float w = mix(.05, .95, u); float y = abs(p.y) / w; a = smoothstep(1., .72, y) * (1. - u) * smoothstep(0., .02, u); a *= 1.2; c = mix(col, hot, max(step(y, .42) * .8, 1. - smoothstep(.0, .3, u))); }       // god-ray, narrow end first
     else { float d = abs(r - .8) - .07; a = cov(d); a = max(a, .15 * step(r, .8)); a = max(a, cov(length(p - vec2(-.35, .4)) - .14)); c = mix(col, hot, step(.3, p.y)); }   // bubble
-    a *= fade; if (a < .004) discard;
+    a *= fade; if (sh != 17) a *= clearNan(sh == 16 || sh == 19 ? .75 : sh == 13 || sh == 1 || sh == 9 ? .5 : .10); if (a < .004) discard;
     gl_FragColor = vec4(c * a, a * (1. - max(add, 0.)));
   }`;
 

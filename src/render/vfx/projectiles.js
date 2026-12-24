@@ -63,7 +63,7 @@ export function createProjectiles(scene, fx) {
         const s = G.shots[i]; if (!s.alive) { wasAlive[i] = 0; continue; } const fresh = !wasAlive[i]; wasAlive[i] = 1; const z = s.scale || 1, sp = Math.hypot(s.vx, s.vz), ok = s.ok, sx = Math.sin(s.rot), cz = Math.cos(s.rot);
         if (s.kind === 'needle') {
           const k = (ok ? 1.35 : 1) * z; needle.add(s.x, s.y, s.z, 0, s.rot, clock * 9 + i, k, k, k, 0, ok ? 1.4 : 0.35, ok ? GOLDT : null); const L = Math.min(sp * s.t, ok ? 5.5 : 3.6) * z; ps.put(ok ? T.yarnG : T.yarn, s.x - sx * (L + 0.7 * k), s.y, s.z - cz * (L + 0.7 * k), sx * L, 0, cz * L, z, null, null, 0, (i * 0.37) % 1);
-          if (ok) ps.put(T.glow, s.x, s.y, s.z, 0, 0, 0, 1.5 * k, C('#ff8a1e', 0.55), C('#ffe08a', 0.9));
+          if (ok) ps.put(T.glow, s.x, s.y, s.z, 0, 0, 0, 1.15 * k, C('#ff8a1e', 0.4), C('#ffe08a', 0.7));
         } else if (s.kind === 'cat') {
           const k = (ok ? 1.3 : 0.98) * z * Math.min(1, 0.4 + s.t * 5), wob = Math.sin(clock * 9 + i * 2) * 0.14, y = s.y + 0.15 + Math.sin(clock * 6 + i) * 0.12, roll = Math.sin(clock * 5 + i * 1.7) * 0.35; fur.add(s.x, y, s.z, -0.12 + wob * 0.6, s.rot, roll, k, k, k, 0, 0.12, FUR[i % FUR.length]); kit.add(s.x, y, s.z, -0.12 + wob * 0.6, s.rot, roll, k, k, k, 0, ok ? 0.8 : 0.1, ok ? GOLDT : null, 0.6);
           const fl = (1.5 + 0.35 * Math.sin(clock * 50 + i * 3)) * k, bx = s.x - sx * 0.9 * k, bz = s.z - cz * 0.9 * k, by = y + 0.62 * k; ps.put(ok ? T.blue : T.flame, bx, by, bz, -sx * fl, -0.1, -cz * fl, k * (ok ? 1.3 : 1), null, null, 0, (i * 0.61) % 1); if (ok) ps.put(T.glow, s.x, y, s.z, 0, 0, 0, 2.4 * k, C('#ff8a1e', 0.5), C('#ffd23e', 0.6));

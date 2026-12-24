@@ -11,8 +11,10 @@ export const V = {
   uClock: { value: 0 },                        // particle clock: sim time in play, real time in cinematics
   uPx: { value: 1 },                           // screen pixels per 1080p pixel (for comic dots)
   uGlyph: { value: null },                     // digits sheet
+  uNan: { value: new THREE.Vector4(0, 0, 0.2, 0) },  // Nan's keep-clear bubble: ndc x, ndc y, radius (ndc y units), strength
+  uRes: { value: new THREE.Vector2(1280, 720) },
 };
-export const BASE = { uBend: U.uBend, uFocus: U.uFocus, uTime: U.uTime, uInk: U.uInk, uFog: U.uFog, uFogNear: U.uFogNear, uFogFar: U.uFogFar, uClock: V.uClock, uPx: V.uPx, uGlyph: V.uGlyph };
+export const BASE = { uBend: U.uBend, uFocus: U.uFocus, uTime: U.uTime, uInk: U.uInk, uFog: U.uFog, uFogNear: U.uFogNear, uFogFar: U.uFogFar, uClock: V.uClock, uPx: V.uPx, uGlyph: V.uGlyph, uNan: V.uNan, uRes: V.uRes };
 
 // 16 x 6 sheet of 64x~85px cells: 0-9, then symbols. Drawn once the fonts are in.
 export const GLYPHS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'N', 'a', '\u221e', '!', '%', '?'];
@@ -25,13 +27,14 @@ export function makeGlyphs() {
 
 export const GLSL_COMMON = /* glsl */`
   precision highp float;
-  uniform float uTime, uClock, uPx, uFogNear, uFogFar; uniform vec3 uInk, uFog; uniform sampler2D uGlyph;
+  uniform float uTime, uClock, uPx, uFogNear, uFogFar; uniform vec3 uInk, uFog; uniform sampler2D uGlyph; uniform vec4 uNan; uniform vec2 uRes;
   #define TAU 6.2831853
   float h1(float n){ return fract(sin(n * 127.13) * 4375.85453); }
   float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 4375.5453); }
   float n1(float x){ float i = floor(x), f = x - i; f = f*f*(3.-2.*f); return mix(h1(i), h1(i+1.), f); }
   float n1p(float x, float per){ float i = floor(x), f = x - i; f = f*f*(3.-2.*f); return mix(h1(mod(i,per)), h1(mod(i+1.,per)), f); }   // periodic value noise
   float n2(vec2 p){ vec2 i = floor(p), f = p - i; f = f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }
+  float clearNan(float lo){ vec2 d = (gl_FragCoord.xy / uRes * 2. - 1. - uNan.xy) * vec2(uRes.x / uRes.y, 1.) / max(uNan.z, .01); return mix(1., mix(lo, 1., smoothstep(.30, 1.05, length(d))), uNan.w); }   // fireworks fade out in a bubble around Nan
   float dots(float s){ vec2 p = mat2(.7071,-.7071,.7071,.7071) * gl_FragCoord.xy / (uPx * s); p = fract(p) - .5; return length(p); }    // 0 centre .. .7 corner, comic dot grid
 `;
 export { BEND_GLSL };
