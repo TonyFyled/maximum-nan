@@ -1,0 +1,40 @@
+// Renders the 4K trailer from the real game. Deterministic, resumable, parallel.
+//   node tools/trailer.mjs [--w 3840 --h 2160] [--jobs 2] [--only id,id] [--step 1] [--out capture/4k] [--crf 16]
+//   node tools/trailer.mjs --sheet            -> quick contact stills (1 frame per ~0.75s at 960x540) for editing
+//   node tools/trailer.mjs --log              -> only simulate; writes <out>/timeline.json for the audio mix
+//   node tools/trailer.mjs --mux trailer.wav  -> concat finished shots + audio -> <out>/trailer.mp4
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import { spawn, execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'); const { chromium } = createRequire(import.meta.url)('playwright'); const has = (n) => process.argv.includes('--' + n), arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
+const { SHOTS, FPS } = await import('./trailer/shots.mjs'); const { bundle } = await import('./build.mjs');
+const SHEET = has('sheet'), LOG = has('log'), W = +arg('w', SHEET || LOG ? 960 : 3840), H = +arg('h', SHEET || LOG ? 540 : 2160), out = path.resolve(arg('out', path.join(root, SHEET ? 'capture/sheet' : 'capture/4k'))), jobs = +arg('jobs', SHEET || LOG ? 4 : 2), crf = arg('crf', '16'); fs.mkdirSync(out, { recursive: true });
+let t0 = 0; for (const s of SHOTS) { s.start = t0; s.n = Math.min(+arg('limit', 1e9), Math.round(s.dur * FPS)); t0 += s.n / FPS; } const only = arg('only', '').split(',').filter(Boolean), list = SHOTS.filter((s) => !only.length || only.includes(s.id));
+if (has('mux')) { const f = path.join(out, 'list.txt'); fs.writeFileSync(f, SHOTS.map((s) => `file '${path.join(out, s.id + '.mp4')}'`).join('\n')); const a = path.resolve(arg('mux')); execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', f, '-i', a, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', '-shortest', path.join(out, 'trailer.mp4')], { stdio: 'inherit' }); console.log('muxed', path.join(out, 'trailer.mp4')); process.exit(0); }
+const html = await bundle(), pageJs = fs.readFileSync(path.join(root, 'tools/trailer/page.js'), 'utf8'); const sinks = new Map();
+const srv = http.createServer((q, r) => { if (q.method === 'POST') { const c = []; q.on('data', (d) => c.push(d)); q.on('end', () => { sinks.get(q.url)?.(Buffer.concat(c)); r.end('ok'); }); } else { r.setHeader('content-type', 'text/html'); r.end(html); } }).listen(0); const port = srv.address().port;
+async function shot(s) {
+  const file = path.join(out, s.id + '.mp4'); if (!SHEET && !LOG && fs.existsSync(file) && !has('force')) return console.log('skip', s.id);
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', (e) => console.log(s.id, 'PAGEERROR', e.message));
+  await p.goto(`http://localhost:${port}/?cap=1`); await p.waitForSelector('body[data-ready]'); await p.addScriptTag({ content: pageJs });
+  await p.evaluate(async ([o, w, h, s]) => { const g = window.__game; await g.init({ w, h, ...o }); Object.assign(g.app.settings, s.settings || {}); window.__trailer.shot = s; window.__trailer.t = 0; if (s.setup) new Function('g', s.setup)(g); if (s.pre) g.run(s.pre, { render: false }); }, [s.sim, W, H, s]);
+  let ff = null, fail = null; const tmp = file + '.part.mp4'; if (!SHEET && !LOG) { ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', '-vf', 'scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-preset', arg('preset', 'faster'), '-crf', crf, '-profile:v', 'high', '-g', '120', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-video_track_timescale', '60000', '-threads', '2', tmp], { stdio: ['pipe', 'inherit', 'inherit'] }); ff.on('exit', (c) => { if (c) fail = 'ffmpeg ' + c; }); }
+  const url = '/' + s.id; let idx = 0; sinks.set(url, (buf) => { if (ff) ff.stdin.write(buf); else if (SHEET) fs.writeFileSync(path.join(out, `${s.id}-${String(idx).padStart(4, '0')}.jpg`), buf); });
+  const logF = [], logE = [], step = SHEET ? +arg('step', 45) : LOG ? s.n : 1, T = Date.now();
+  for (let i = 0; i < s.n && !fail; i += LOG ? 60 : step) {
+    idx = i; const k = Math.min(LOG ? 60 : step, s.n - i);
+    const r = await p.evaluate(async ([k, url, log, first, fps]) => {
+      const g = window.__game, T = window.__trailer, s = T.shot, F = [], E = [];
+      for (let j = 0; j < k; j++) {
+        const draw = !log && j === (first ? 0 : k - 1) || (!log && k === 1); const inp = s.input ? { mx: 0, mz: 0, aim: null, dash: false, ult: false, pick: -1, skip: false, ...s.input } : g.botInput(g.app.G); for (const a of s.acts || []) if (Math.abs(T.t - a.at) < 0.5 / fps) Object.assign(inp, a.input); if (s.each) new Function('g', 't', 'inp', s.each)(g, T.t, inp);
+        const v = g.frame((1 / fps) * (s.speed || 1), { render: draw, input: inp }); if (draw) T.overlay(document.getElementById('hud').getContext('2d'), v);
+        if (log) { const m = g.summarize ? g.summarize(v) : { frame: { stage: v.G.stage, mode: v.G.mode }, events: v.events }; F.push({ ...m.frame, t: T.t }); for (const e of m.events) E.push({ ...e, t: T.t }); }
+        T.t += 1 / fps; if (first && j === 0 && k > 1) { /* sheet: draw first frame then fast-forward */ const bl = await g.grab('image/jpeg', 0.9); await fetch(url, { method: 'POST', body: bl }); first = false; return sheetRest(j); }
+      }
+      function sheetRest(j) { for (let q = j + 1; q < k; q++) { const inp = s.input ? { mx: 0, mz: 0, aim: null, dash: false, ult: false, pick: -1, skip: false, ...s.input } : g.botInput(g.app.G); for (const a of s.acts || []) if (Math.abs(T.t - a.at) < 0.5 / fps) Object.assign(inp, a.input); if (s.each) new Function('g', 't', 'inp', s.each)(g, T.t, inp); g.frame((1 / fps) * (s.speed || 1), { render: false, input: inp }); T.t += 1 / fps; } return null; }
+      if (!log) { const bl = await g.grab('image/jpeg', 0.96); await fetch(url, { method: 'POST', body: bl }); } return log ? { F, E } : null;
+    }, [k, url, LOG, SHEET, FPS]);
+    if (r) { logF.push(...r.F); logE.push(...r.E); } if (ff && ff.stdin.writableNeedDrain) await new Promise((z) => ff.stdin.once('drain', z)); if (!SHEET && !LOG && i % 60 === 0) console.log(`${s.id} ${i}/${s.n}  ${(((Date.now() - T) / (i + 1)) / 1000).toFixed(2)}s/frame`);
+  }
+  await b.close(); if (ff) { ff.stdin.end(); await new Promise((z) => ff.on('close', z)); if (fail) throw new Error(fail); fs.renameSync(tmp, file); } console.log('done', s.id, ((Date.now() - T) / 1000).toFixed(0) + 's'); return { s, logF, logE };
+}
+const q = [...list], res = []; await Promise.all(Array.from({ length: Math.min(jobs, q.length) }, async () => { while (q.length) res.push(await shot(q.shift())); })); srv.close();
+if (LOG) { const F = [], E = []; for (const s of SHOTS) { const r = res.find((x) => x?.s === s); if (!r) continue; for (const f of r.logF) F.push({ ...f, t: +(f.t + s.start).toFixed(4), ...(s.music !== undefined ? { music: s.music } : {}), ...(s.intensity !== undefined ? { intensity: s.intensity } : {}), shot: s.id }); for (const e of r.logE) if (!(s.mute || []).includes(e.type)) E.push({ ...e, t: +(e.t + s.start).toFixed(4) }); for (const v of s.say || []) E.push({ type: 'say', id: v.id, t: +(v.at + s.start).toFixed(4), dur: 3 }); for (const v of s.sfx || []) E.push({ ...v, t: +(v.at + s.start).toFixed(4) }); } E.sort((a, b) => a.t - b.t); fs.writeFileSync(path.join(out, 'timeline.json'), JSON.stringify({ duration: t0, frames: F, events: E })); console.log('timeline', t0.toFixed(1) + 's', F.length, 'frames', E.length, 'events'); }

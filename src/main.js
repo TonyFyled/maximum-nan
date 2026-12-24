@@ -11,8 +11,9 @@ import { createBosses } from './render/bosses/index.js';
 import { createVfx } from './render/vfx/index.js';
 import { createPost } from './render/vfx/post.js';
 import { createUI } from './ui/index.js';
-import { createAudio } from './audio/index.js';
+import * as Audio from './audio/index.js';
 
+const summarize = Audio.summarize;
 const q = new URLSearchParams(location.search);
 const CAP = q.has('cap');                       // capture / test mode: no real-time loop, driven via window.__game
 const gl = document.getElementById('gl'), hud = document.getElementById('hud');
@@ -42,7 +43,7 @@ const ctx = { scene, camera, renderer, U, view, app };
 const cam = createCamera(camera);
 const world = createWorld(ctx), actors = createActors(ctx), bosses = createBosses(ctx), vfx = createVfx(ctx), post = createPost(ctx);
 const ui = createUI(app);
-let audio = null; if (!CAP || q.has('audio')) audio = createAudio({ settings: app.settings });
+let audio = null; if (!CAP || q.has('audio')) audio = Audio.createAudio({ settings: app.settings });
 
 // ---------- sizing / quality ----------
 let ratio = 1;
@@ -102,7 +103,7 @@ await document.fonts?.ready;
 // ---------- capture / test hooks ----------
 const out = document.createElement('canvas'), o2d = out.getContext('2d', { willReadFrequently: false });
 window.__game = {
-  app, view, scene, camera, renderer, frame, resize, botInput, cam, createSim, U,
+  app, view, scene, camera, renderer, frame, resize, botInput, cam, createSim, U, ui, summarize,
   async init({ w = 1280, h = 720, ...sim } = {}) { await Promise.all([...(document.fonts || [])].map((f) => f.load().catch(() => 0))); resize(w, h, 1); app.G = createSim(sim); view.t = 0; view.reset = true; cam.cut(); return true; },
   /** advance n frames of 1/fps with the bot (or fixed input); only the last one is drawn */
   run(n, { fps = 60, bot = true, input = null, render = true } = {}) { let ev = []; for (let i = 0; i < n; i++) { frame(1 / fps, { render: render && i === n - 1, input: input || (bot ? botInput(app.G) : emptyInput()) }); ev = ev.concat(view.events); } return ev.length; },
