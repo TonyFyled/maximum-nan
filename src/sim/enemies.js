@@ -18,8 +18,8 @@ export function spawnEnemy(G, type, x, z, o) {
 export function march(e, ang, secs, spd) { e.mode = 1; e.sx = Math.sin(ang); e.sz = Math.cos(ang); e.st = secs; e.spd = spd; e.rot = ang; e.state = 'charge'; }
 
 export function updateEnemies(G, dt) {
-  const S = G._, p = G.player, E = G.enemies, passive = G.mode !== 'playing'; let alive = 0;
-  const kd = Math.exp(-6 * dt), heavy = G.stage * 0.06; S.etok = Math.min(6 + G.stage * 2, S.etok + dt * (2.2 + G.stage * 0.9) * (G.boss ? 0.35 : 1));
+  const S = G._, p = G.player, E = G.enemies, passive = G.mode !== 'playing'; let alive = 0, wind = 0; S.chargeGap -= dt;                       // at most a handful of chargers may telegraph at once, one after another
+  const kd = Math.exp(-6 * dt); S.etok = Math.min(6 + G.stage * 2, S.etok + dt * (2.2 + G.stage * 0.9) * (G.boss ? 0.35 : 1));
   for (let i = 0; i < E.length; i++) {
     const e = E[i]; if (!e.alive) continue; alive++; e.t += dt; if (e.spawnT < 1) e.spawnT = Math.min(1, e.spawnT + dt * 3.2); if (e.flash > 0) e.flash = Math.max(0, e.flash - dt * 7); if (e.bagT > 0) e.bagT -= dt; if (e.doiT > 0) e.doiT -= dt;
     if (e.mode === 2) { e.fall += 60 * dt; e.y -= e.fall * dt; if (e.y <= e.y0) { e.y = e.y0; e.mode = 0; e.cd = 0.5; } continue; }
@@ -41,9 +41,9 @@ export function updateEnemies(G, dt) {
         }
         case 'charger': {
           e.cd -= dt;
-          if (e.state === 'windup') { k = 12; if (e.st > 0.22) { e.sx = nx; e.sz = nz; if (e.zone) { e.zone.ang = Math.atan2(nx, nz); e.zone.x = e.x; e.zone.z = e.z; } } if ((e.st -= dt) <= 0) { e.state = 'charge'; e.st = e.elite ? 0.95 : 0.75; e.zone = null; } }
+          if (e.state === 'windup') { wind++; k = 12; if (e.st > 0.22) { e.sx = nx; e.sz = nz; if (e.zone) { e.zone.ang = Math.atan2(nx, nz); e.zone.x = e.x; e.zone.z = e.z; } } if ((e.st -= dt) <= 0) { e.state = 'charge'; e.st = e.elite ? 0.95 : 0.75; e.zone = null; } }
           else if (e.state === 'charge') { const s = e.elite ? 31 : 25 + G.stage; wx = e.sx * s; wz = e.sz * s; k = 14; face = false; if ((e.st -= dt) <= 0) { e.state = ''; e.cd = S.rng.range(1.6, 3.2); } }
-          else { wx = nx * e.spd; wz = nz * e.spd; if (e.cd <= 0 && d < 14 && d > 4 && S.chargeZones < 9 && !passive) { S.chargeZones++; e.state = 'windup'; e.st = 0.72; e.sx = nx; e.sz = nz; if (e.rr >= 1.4) e.zone = addZone(G, { kind: 'danger', shape: 'line', x: e.x, z: e.z, ang: Math.atan2(nx, nz), len: e.elite ? 28 : 19, w: e.rr * 2, dur: 0.72, dmg: 0, silent: true, dead: false }); } } break;
+          else { wx = nx * e.spd; wz = nz * e.spd; if (e.cd <= 0 && d < 14 && d > 4 && !passive) { if (S.windups >= (G.stage ? 4 : 3) || S.chargeGap > 0) { e.cd = S.rng.range(0.15, 0.6); break; } S.windups++; S.chargeGap = 0.2; e.state = 'windup'; e.st = 0.72; e.sx = nx; e.sz = nz; if (e.rr >= 1.4) e.zone = addZone(G, { kind: 'danger', shape: 'line', x: e.x, z: e.z, ang: Math.atan2(nx, nz), len: e.elite ? 28 : 19, w: e.rr * 2, dur: 0.72, dmg: 0, silent: true, dead: false }); } } break;
         }
         case 'puller': {
           wx = nx * e.spd; wz = nz * e.spd; k = 2.5; e.cd -= dt; e.y = e.y0 + Math.sin(e.t * 1.6 + e.ph) * 0.3; const R = 9.5 * (e.elite ? 1.35 : 1);
@@ -58,10 +58,10 @@ export function updateEnemies(G, dt) {
     const fa = face ? Math.atan2(dx, dz) : Math.atan2(e.vx, e.vz); e.rot += angDiff(e.rot, fa) * Math.min(1, dt * (e.state === 'windup' ? 14 : 8));
     // contact
     const reach = e.rr + 0.75; if (d < reach && !passive) {
-      const nx = dx / d, nz = dz / d; if (p.dash.t <= 0) { const o = (reach - d) * Math.min(1, dt * 14); e.x -= nx * o; e.z -= nz * o; if (e.spawnT >= 0.6 && hurtPlayer(G, e.dmg * (e.state === 'charge' ? 1.25 : 1) * (1 + heavy), e.x, e.z)) { if (arch !== 'tank') { e.kx -= (nx * 9) / e.mass; e.kz -= (nz * 9) / e.mass; } } }
+      const nx = dx / d, nz = dz / d; if (p.dash.t <= 0) { const o = (reach - d) * Math.min(1, dt * 14); e.x -= nx * o; e.z -= nz * o; if (e.spawnT >= 0.6 && hurtPlayer(G, e.dmg * (e.state === 'charge' ? 1.25 : 1), e.x, e.z)) { if (arch !== 'tank') { e.kx -= (nx * 9) / e.mass; e.kz -= (nz * 9) / e.mass; } } }
     }
   }
-  G.enemiesAlive = alive;
+  G.enemiesAlive = alive; S.windups = wind;
 }
 /** left behind? Reappear ahead of her, just off-screen. New uid so renderers treat it as a new body. */
 function recycle(G, e) {
@@ -114,18 +114,17 @@ export function updateEshots(G, dt) {
 
 // ---------- zones: telegraphs that resolve ----------
 export function updateZones(G, dt) {
-  const S = G._, Z = G.zones, cnt = Z.length, p = G.player; let ch = 0;
+  const S = G._, Z = G.zones, cnt = Z.length, p = G.player;
   for (let i = 0; i < cnt; i++) {
     const z = Z[i]; if (z.dead) continue; z.t += dt; if (z.src) { z.x = z.src.x; z.z = z.src.z; } if (z.track) z.ang += clamp(angDiff(z.ang, Math.atan2(p.x - z.x, p.z - z.z)), -z.track * dt, z.track * dt);
     if (z.kind === 'pull' && z.pull) { const dx = z.x - p.x, dz = z.z - p.z, d = len(dx, dz) || 1; const f = z.pull * clamp((d - 9) / 9, 0, 1); if (d < z.r) { S.pullX += (dx / d) * f; S.pullZ += (dz / d) * f; } }
-    if (z.silent && z.shape === 'line' && !z.beam) ch++;
     if (z.t < z.dur) continue; z.dead = true;
     if (z.beam) { z.beam.x = z.x; z.beam.z = z.z; z.beam.ang = z.ang; G.beams.push(z.beam); }
     if (z.kind === 'bingo') { bingoStrike(G, z); continue; } if (z.silent) continue;
     if (z.dmg > 0 && inZone(z, p.x, p.z, z.shape === 'ring' ? -0.3 : 0.2)) hurtPlayer(G, z.dmg, z.x, z.z);
     land(G, z);
   }
-  S.chargeZones = ch; filterInPlace(Z, (z) => !z.dead);
+  filterInPlace(Z, (z) => !z.dead);
 }
 function land(G, z) {
   const S = G._; let x = z.x, zz = z.z, r = z.r; if (z.shape === 'line') { x += Math.sin(z.ang) * z.len * 0.5; zz += Math.cos(z.ang) * z.len * 0.5; r = Math.max(4, z.w); }

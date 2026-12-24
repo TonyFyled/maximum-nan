@@ -8,8 +8,8 @@ export const MAX_ENEMIES = 520, MAX_SHOTS = 700, MAX_ESHOTS = 500, MAX_PICKUPS =
 // arch: swarmer (runs at you) | flyer (fast, weaves, y>0) | ranged (keeps distance, fires eshots) | charger (telegraph then dash) | tank (slow, fat) | puller (drags Nan in)
 export const ENEMIES = {
   // stage 0
-  gnome:     { name: 'Gnome',            arch: 'swarmer', r: 0.7, hp: 14,  spd: 6.5, dmg: 6,  xp: 1, y: 0 },
-  pigeon:    { name: 'Pigeon',           arch: 'flyer',   r: 0.6, hp: 9, spd: 10,  dmg: 4,  xp: 1, y: 1.6 },
+  gnome:     { name: 'Gnome',            arch: 'swarmer', r: 0.7, hp: 14,  spd: 6.5, dmg: 5,  xp: 1, y: 0 },
+  pigeon:    { name: 'Pigeon',           arch: 'flyer',   r: 0.6, hp: 9, spd: 10,  dmg: 3,  xp: 1, y: 1.6 },
   flamingo:  { name: 'Lawn Flamingo',    arch: 'charger', r: 0.9, hp: 40,  spd: 5,   dmg: 12, xp: 3, y: 0 },
   bin:       { name: 'Wheelie Bin',      arch: 'tank',    r: 1.4, hp: 170, spd: 3,   dmg: 15, xp: 8, y: 0 },
   // stage 1
@@ -45,11 +45,11 @@ export const STAGES = [
 
 // attacks: names used in G.boss.state while attacking. h = visual height, r = collision radius
 export const BOSSES = {
-  gnomezilla: { name: 'GNOMEZILLA',     title: 'LORD OF THE LAWN',               hp: 40000,  r: 4.5, h: 16, y: 0,  attacks: ['stomp','rod','gnomes'] },
-  benjamin:   { name: 'BIG BENJAMIN',   title: 'HE KNOWS WHAT TIME IT IS',       hp: 260000, r: 4.5, h: 22, y: 0,  attacks: ['hands','bong','charge'] },
-  moon:       { name: 'THE MOON',       title: 'SICK OF YOUR TIDES',             hp: 480000, r: 7,   h: 16, y: 8,  attacks: ['bite','tides','craters'] },
-  sun:        { name: 'THE SUN',        title: 'LOCAL STAR. GLOBAL MENACE.',     hp: 520000, r: 8,   h: 20, y: 10, attacks: ['flare','spots','shades'] },
-  heatdeath:  { name: 'THE HEAT DEATH OF THE UNIVERSE', title: 'IT MADE YOUR TEA GO COLD', hp: 560000, r: 8, h: 26, y: 11, attacks: ['freeze','entropy','collapse'] },
+  gnomezilla: { name: 'GNOMEZILLA',     title: 'LORD OF THE LAWN',               hp: 50000,  r: 4.5, h: 16, y: 0,  attacks: ['stomp','rod','gnomes'] },
+  benjamin:   { name: 'BIG BENJAMIN',   title: 'HE KNOWS WHAT TIME IT IS',       hp: 340000, r: 4.5, h: 22, y: 0,  attacks: ['hands','bong','charge'] },
+  moon:       { name: 'THE MOON',       title: 'SICK OF YOUR TIDES',             hp: 700000, r: 7,   h: 16, y: 8,  attacks: ['bite','tides','craters'] },
+  sun:        { name: 'THE SUN',        title: 'LOCAL STAR. GLOBAL MENACE.',     hp: 1300000, r: 8,   h: 20, y: 10, attacks: ['flare','spots','shades'] },
+  heatdeath:  { name: 'THE HEAT DEATH OF THE UNIVERSE', title: 'IT MADE YOUR TEA GO COLD', hp: 2300000, r: 8, h: 26, y: 11, attacks: ['freeze','entropy','collapse'] },
 };
 
 // Weapons level 1..5, then level 6 = OVERKILL form. shotKinds = G.shots[].kind values this weapon spawns.

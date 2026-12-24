@@ -5,7 +5,7 @@ import { len, addZone } from './ctx.js';
 import { spawnEnemy, march, around } from './enemies.js';
 
 // [stage progress 0..1, target alive]
-const POP0 = [[0, 16], [0.1, 34], [0.25, 85], [0.45, 180], [0.62, 270], [0.85, 340], [1, 370]];
+const POP0 = [[0, 16], [0.1, 34], [0.25, 75], [0.45, 145], [0.62, 240], [0.85, 335], [1, 370]];
 const POP = [[0, 60], [0.12, 120], [0.3, 210], [0.5, 300], [0.75, 390], [1, 445]];
 const curve = (T, u) => { for (let i = 1; i < T.length; i++) if (u <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + ((y - x) * (u - a)) / (b - a); } return T[T.length - 1][1]; };
 /** opts.crowd is a floor under the curve (trailer shots, screenshots) */
@@ -39,7 +39,7 @@ export function updateDirector(G, dt) {
     D.acc += dt * (5 + G.stage * 1.2); while (D.acc >= 5) { D.acc -= 5; if (G.enemiesAlive < want) { const a = r() * TAU; for (let i = 0; i < 5; i++) { const q = around(G, a + r.range(-0.2, 0.2), r.range(24, 29)); spawnEnemy(G, G.stageDef.foes[r() < 0.78 ? 0 : 1], q.x, q.z); } } } return;
   }
   // "heat": the horde quietly toughens up while she is mopping the floor with it, and eases off when she is in trouble. An OVERKILL still buys ~15s of empty lawn.
-  const target = popTarget(G), full = G.enemiesAlive / target, hp = p.hp / p.maxHp; if (G.stageT > 6 || S.crowd) { const k = hp < 0.4 ? -0.07 : S.crowd && full < 0.85 ? 0.35 * (0.95 - full) : full < 0.62 ? 0.075 * (0.62 - full) : full > 0.8 ? -0.12 * (full - 0.8) : 0; S.heat = clamp(S.heat * Math.exp(k * dt), 0.2, 1e6); }
+  const target = popTarget(G), full = G.enemiesAlive / target, hp = p.hp / p.maxHp; if (G.stageT > 6 || S.crowd) { const k = hp < 0.4 ? -0.07 : S.crowd && full < 0.85 ? 0.35 * (0.95 - full) : full < 0.68 ? 0.085 * (0.68 - full) : full > 0.88 ? -0.12 * (full - 0.88) : 0; S.heat = clamp(S.heat * Math.exp(k * dt), 0.2, 1e6); }
   // trickle, in clumps, biased to where she is heading
   const lack = (G.stage || G.loop || S.crowd ? target : Math.min(target, 34 + G.stats.kills * 0.8)) - G.enemiesAlive, rate = clamp(lack * (S.crowd ? 0.7 : 0.27), 0, (S.crowd ? 90 : G.stage || G.loop ? 36 : 9) + u * (G.stage ? 45 : 58) + G.loop * 15) * (hp < 0.45 ? 0.35 : D.refill > 0 ? 2 : 1); D.refill = p.ultT > 0 ? 3 : D.refill - dt; D.acc = Math.min(40, D.acc + rate * dt);
   const clump = 5 + Math.floor(u * 8); while (D.acc >= clump) {
