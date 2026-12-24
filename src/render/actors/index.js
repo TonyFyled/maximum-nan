@@ -1,3 +1,4 @@
-import * as THREE from 'three'; import { toon, ink } from '../materials.js'; import { Crowd } from '../instanced.js'; import { box, sph, cone, merge } from '../geo.js';
-export function createActors({ scene }) { const g = merge([box(1.2, 0.8, 2, '#e33').at(0, 0.6, 0), sph(0.6, '#fcb').at(0, 1.9, 0)]); const nan = new THREE.Group(); nan.add(new THREE.Mesh(g, toon({ vertexColors: true })), new THREE.Mesh(g, ink())); scene.add(nan); const c = new Crowd(scene, merge([cone(0.7, 1.2, '#36f', 8).at(0, 0.9, 0), sph(0.4, '#fdb').at(0, 1.3, 0), cone(0.45, 0.9, '#e22', 8).at(0, 1.9, 0)]), 520);
-  return { update({ G }) { const p = G.player; nan.position.set(p.x, p.y, p.z); nan.rotation.y = p.face; c.begin(); for (const e of G.enemies) if (e.alive) c.add(e.x, e.y, e.z, 0, e.rot, 0, e.r * e.scale, undefined, undefined, e.flash); c.end(); } }; }
+// Nan, the 20 enemies (+ corpses, crowns, blob shadows) and the pickups.
+import { createNan } from './nan.js';
+import { createEnemies } from './enemies.js';
+export function createActors(ctx) { const nan = createNan(ctx), foes = createEnemies(ctx); return { nan, foes, update(view) { nan.update(view); foes.update(view); } }; }
