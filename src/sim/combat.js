@@ -50,7 +50,7 @@ export function killEnemy(G, e, w) {
   emit(G, { type: 'kill', x: e.x, y: e.y + e.rr, z: e.z, etype: e.type, elite: e.elite, w, r: e.rr });
   if (w === 'boss') return;                                                            // friendly fire from a boss entrance pays nothing
   if (w !== 'ult' || G.stats.kills % 3 === 0) bumpCombo(G, e.elite ? 10 : 1); addScore(G, e.pts * c.mult * G.dmgScale * (1 + G.loop));
-  if (p.ultT <= 0 && w !== 'ult') p.ult = Math.min(1, p.ult + (e.elite ? 0.035 : 0.0016 + 0.0003 * e.xp));
+  if (p.ultT <= 0 && w !== 'ult') p.ult = Math.min(1, p.ult + (e.elite ? 0.03 : 0.0012 + 0.00025 * e.xp));
   if (e.elite) {
     emit(G, { type: 'explode', x: e.x, y: 1.5, z: e.z, r: 5, kind: 'elite' }); hitstop(G, 0.07);
     const n = 8, v = Math.ceil(e.xp / n); for (let i = 0; i < n; i++) dropPickup(G, 'xpBig', e.x, e.z, v, 9);
@@ -85,13 +85,13 @@ export function gainXp(G, v) {
   while (p.xp >= p.xpNext) { p.xp -= p.xpNext; p.level++; p.xpNext = xpFor(p.level); if (S.autoLevel) G.pendingLevels++; }
 }
 /** xp needed to go from level L to L+1 */
-export const xpFor = (L) => Math.round(Math.min(4 * L * L + L, 500) + 4 * Math.max(0, L - 12));
+export const xpFor = (L) => Math.round(Math.min(4 * L * L + L, 500) + 8 * Math.max(0, L - 12));
 
 // ---------- Nan's turn to suffer ----------
 export function hurtPlayer(G, dmg, x, z) {
   const S = G._, p = G.player; if (p.inv > 0 || p.dash.t > 0 || p.ultT > 0 || p.hp <= 0 || G.mode !== 'playing') return false;
   dmg *= 1 - 0.07 * (p.passives.cardigan || 0); if (p.maxNan > 0) dmg *= 0.12; if (S.god) dmg *= 0.3;
-  dmg = Math.max(1, dmg); p.hp -= dmg; p.inv = p.maxNan > 0 ? 0.9 : 0.62; p.hurtT = 0; if (S.god) p.hp = Math.max(p.maxHp * 0.35, p.hp);
+  dmg = Math.max(1, dmg); p.hp -= dmg; p.inv = p.maxNan > 0 ? 0.9 : 0.72; p.hurtT = 0; if (S.god) p.hp = Math.max(p.maxHp * 0.35, p.hp);
   const dx = p.x - x, dz = p.z - z, d = len(dx, dz) || 1; p.vx += (dx / d) * 9; p.vz += (dz / d) * 9;
   const n = S.grid.query(G.enemies, p.x, p.z, 4.5, S.q2); for (let i = 0; i < n; i++) { const e = G.enemies[S.q2[i]], ex = e.x - p.x, ez = e.z - p.z, l = len(ex, ez) || 1; e.kx += (ex / l) * 13 / e.mass; e.kz += (ez / l) * 13 / e.mass; }
   emit(G, { type: 'hurt', dmg }); G.combo.t = Math.max(0.6, G.combo.t - 0.8);

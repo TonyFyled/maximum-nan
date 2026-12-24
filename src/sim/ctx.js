@@ -77,7 +77,7 @@ export function initPriv(G, o) {
     // player
     dmgMul: 1, aspd: 1, crit: 0.05, moveMul: 1, dashId: 0, pullX: 0, pullZ: 0, aimUid: -1, aimT: 0, ultReal: 0, ultN: 0, ultK: 0, hpMul: 1, xpMul: 1, regen: 0.4, grace: 0,
     // director
-    dir: null, count: {}, etok: 0, chargeZones: 0, booms: [], heat: 1, loopMul: 1, crowd: 0, bossRate: 0, bossAcc: 0, bossSoft: 1,
+    dir: null, count: {}, etok: 0, windups: 0, chargeGap: 0, booms: [], heat: 1, loopMul: 1, crowd: 0, bossRate: 0, bossAcc: 0, bossSoft: 1,
     // voice
     sayQ: null, sayGap: 0, barkT: 12, hurtSay: 0,
     hitBudget: 0, bossTick: 0, frame: 0, big: 1, baseDmg: 1, baseAspd: 1, magR: 4.2, zap: 0, aimSlot: 0, dashHits: 0, dashBoss: -1, bot: null,

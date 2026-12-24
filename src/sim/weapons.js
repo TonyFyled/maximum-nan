@@ -32,7 +32,7 @@ const C = { x: 0, z: 0 };
 const FIRE = {
   needles(G, w, L, T) {
     const p = G.player, S = G._, n = T.n[L], ok = L === 5; p.shootT = 0;
-    if (ok) { w.spin = (w.spin || 0) + 0.21; for (let i = 0; i < n; i++) { const a = w.spin + (i / n) * TAU, s = shoot(G, 'needles', 'needle', p.x + Math.sin(a) * 1.2, p.z + Math.cos(a) * 1.2, a, 30, { r: 0.5, life: 1.05, dmg: T.dmg[L], scale: 1.5, ok }); if (!s) break; s.pierce = T.pierce[L]; s.hom = 3.2; } }
+    if (ok) { w.spin = (w.spin || 0) + 0.21; for (let i = 0; i < n; i++) { const a = w.spin + (i / n) * TAU, s = shoot(G, 'needles', 'needle', p.x + Math.sin(a) * 3, p.z + Math.cos(a) * 3, a, 30, { r: 0.5, life: 1.0, dmg: T.dmg[L], scale: 1.3, ok }); if (!s) break; s.pierce = T.pierce[L]; s.hom = 3.2; } if ((w.volley = (w.volley || 0) + 1) % 3) return; }   // born 3u out: the storm has an eye, and Nan stays visible in it
     else for (let i = 0; i < n; i++) { const a = p.aim + (i - (n - 1) / 2) * 0.13 + S.rng.range(-0.03, 0.03), s = shoot(G, 'needles', 'needle', p.x + Math.sin(a) * 1.2, p.z + Math.cos(a) * 1.2, a, 35, { r: 0.4, life: 0.85, dmg: T.dmg[L] }); if (!s) break; s.pierce = T.pierce[L]; s.hom = 5; }
     emit(G, { type: 'shoot', w: 'needles', x: p.x, z: p.z, ang: p.aim, ok });
   },

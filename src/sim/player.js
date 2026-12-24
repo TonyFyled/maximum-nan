@@ -12,7 +12,7 @@ export function applyPassives(G) {
   const S = G._, p = G.player, q = p.passives, was = p.maxHp;
   p.maxHp = 100 + 25 * (q.cardigan || 0); if (p.maxHp > was) p.hp += p.maxHp - was;
   S.moveMul = 1 + 0.1 * (q.slippers || 0); p.dash.max = 1.6 * (1 - 0.1 * (q.slippers || 0)); S.xpMul = 1 + 0.15 * (q.pension || 0); S.magR = 5 * (1 + 0.28 * (q.pension || 0));
-  S.crit = 0.06 + 0.1 * (q.glasses || 0); S.baseDmg = (1 + 0.2 * (q.fruitcake || 0)); S.baseAspd = 1 + 0.14 * (q.strongtea || 0); S.regen = 0.35 + 0.15 * (q.cardigan || 0);
+  S.crit = 0.06 + 0.1 * (q.glasses || 0); S.baseDmg = (1 + 0.2 * (q.fruitcake || 0)); S.baseAspd = 1 + 0.14 * (q.strongtea || 0); S.regen = 0.5 + 0.2 * (q.cardigan || 0);
   refreshMuls(G);
 }
 export function refreshMuls(G) { const S = G._, p = G.player, m = p.maxNan > 0; S.dmgMul = S.baseDmg * G.combo.mult * (1 + 0.02 * (p.level - 1)); S.aspd = S.baseAspd * (m ? 2 : 1); S.big = m ? 1.5 : 1; }
@@ -67,7 +67,7 @@ export function updatePickups(G, dt) {
     const d = Math.sqrt(d2) || 1, s = Math.min(16 + k.t * 60, 62), q = 1 - Math.exp(-14 * dt); k.vx += ((dx / d) * s - k.vx) * q; k.vz += ((dz / d) * s - k.vz) * q; k.x += k.vx * dt; k.z += k.vz * dt;   // hop away, then home in
     if (d < 1.5 || d < s * dt * 1.2) {
       const kind = k.kind; S.pk.give(k); emit(G, { type: 'pickup', kind, x: p.x, y: 1.2, z: p.z });
-      if (kind === 'biscuit') { G.stats.biscuits++; healPlayer(G, 14 + p.maxHp * 0.1); } else if (kind === 'magnet') magnetAll(G); else gainXp(G, k.v);
+      if (kind === 'biscuit') { G.stats.biscuits++; healPlayer(G, 16 + p.maxHp * 0.12); } else if (kind === 'magnet') magnetAll(G); else gainXp(G, k.v);
     }
   }
 }
