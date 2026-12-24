@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { toon, ink, U, BEND_GLSL } from '../materials.js';
 import { merge, part } from '../geo.js';
 import { makeRng, clamp, damp, TAU } from '../../core/rng.js';
+import { BOSSES } from '../../core/data.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _n = V(), _q = new THREE.Quaternion(), _eu = new THREE.Euler(), DOWN = V(0, -1, 0);
@@ -49,7 +50,7 @@ const BREAK_A = /* glsl */`
     if (uBreakT > 0.) {
       float r = chunk.w, r2 = fract(r * 17.3), r3 = fract(r * 91.7), bt = max(0., uBreakT - r2 * .12);
       BR = rotAx(normalize(vec3(r - .5, r2 - .5, r3 - .5) + .01), bt * (2. + 7. * r3));
-      p = chunk.xyz + BR * (p - chunk.xyz) * (1. - smoothstep(.95 + r * .5, 1.75 + r * .4, bt)); n = BR * n;
+      p = chunk.xyz + BR * (p - chunk.xyz) * (1. - smoothstep(.55 + r * .35, 1.0 + r * .25, bt)); n = BR * n;
       vec3 wc = (m * vec4(chunk.xyz, 1.)).xyz, dir = normalize(wc - uBreakO + (vec3(r, r2, r3) - .5) * 1.5);
       bd = dir * uBreakV * (.45 + r * .9) * (1. - exp(-bt * 1.9)) / 1.9; bd.y += bt * uBreakV * .18 * r2 - uBreakG * bt * bt;
     }
@@ -154,7 +155,7 @@ export class Rope {
 const BEAM_N = 14;
 export class Rig {
   constructor(ctx, o) {
-    this.ctx = ctx; this.o = o; this.group = new THREE.Group(); this.group.visible = false; ctx.scene.add(this.group); this.inv = new THREE.Matrix4(); this.r = makeRng(o.seed || 9);
+    this.ctx = ctx; this.o = o; this.bt = o.breakAt ?? 2.05; this.oy = 0; this._bt = 0; this._ft = 9; this._fl = 0; this.group = new THREE.Group(); this.group.visible = false; ctx.scene.add(this.group); this.inv = new THREE.Matrix4(); this.r = makeRng(o.seed || 9);
     this.S = { uDet: { value: detailTex() }, uCrack: { value: 0 }, uCrackCol: { value: col(o.crackCol || '#ff8a2e').multiplyScalar(o.crackGlow ?? 2.4) }, uInner: { value: col(o.inner || o.crackCol || '#ff8a2e').multiplyScalar(2.2) }, uBreakT: { value: 0 }, uBreakO: { value: V() }, uBreakV: { value: o.breakV ?? 26 }, uBreakG: { value: o.breakG ?? 9 }, uFlash: { value: 0 } };
     this.inkMat = surf(this.S, { outline: true, thick: o.ink ?? 0.13, inkGlsl: o.inkGlsl, uniforms: o.inkUniforms }); this.mats = []; this.anchors = {}; this._anc = []; this.sheds = []; this.crack = 0; this.dieT = -1; this.tris = 0;
     this.A = { dt: 0, t: 0, st: 'idle', it: 99, wind: 0, act: 0, ap: 0, ph: 0, talk: 0, hurt: 0, look: 0, px: 0, pz: 0, dist: 20, first: true, prev: '' }; this._ad = 1;
@@ -180,31 +181,31 @@ export class Rig {
     this.core = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), f); this.core.visible = false; this.core.frustumCulled = false; this.ctx.scene.add(this.core);
   }
   hide() { this.group.visible = this.beams.visible = this.shadow.visible = this.core.visible = false; for (const s of this.sheds) s.g.visible = false; }
-  reset() { this.A.first = true; this.dieT = -1; this.crack = 0; this.A.prev = ''; this.A.act = 0; this.S.uBreakT.value = 0; for (const m of this.mats) if (m._side !== undefined) { m.side = m._side; } for (const s of this.sheds) { s.t = -1; s.home.add(s.g); s.g.position.copy(s.p); s.g.rotation.copy(s.r); s.g.scale.copy(s.s); s.g.visible = true; } }
+  reset() { this._ft = 9; this._fl = 0; this._bt = 0; this.A.first = true; this.dieT = -1; this.crack = 0; this.A.prev = ''; this.A.act = 0; this.S.uBreakT.value = 0; for (const m of this.mats) if (m._side !== undefined) { m.side = m._side; } for (const s of this.sheds) { s.t = -1; s.home.add(s.g); s.g.position.copy(s.p); s.g.rotation.copy(s.r); s.g.scale.copy(s.s); s.g.visible = true; } }
   /** compute animation context for this frame */
   begin(view, b) {
     const { G } = view, A = this.A, p = G.player, intro = G.mode === 'bossIntro', die = G.mode === 'bossDie' || b.state === 'die';
     if (this.texs && !this.texd && A.t > 0.02) { this.texd = true; for (const t of this.texs) t.redraw(); }   // fonts are guaranteed loaded by now
     A.dt = G.mode === 'levelup' || view.app.paused ? 0 : intro || die ? view.dt : view.simDt; A.t += A.dt; A.it = intro ? G.modeT : 99; A.ph = b.phase; A.wind = b.wind;
-    A.st = die ? 'die' : intro ? 'enter' : b.state; if (A.st !== A.prev) { A.prev = A.st; A.act = 0; A.new = true; this._ad = 1; } else A.new = false;
+    A.st = die ? 'die' : intro ? 'enter' : b.state; if (A.st !== A.prev || b.t < this._bt - 0.02 || (A.act > 0 && b.wind < 1)) { A.prev = A.st; A.act = 0; A.new = true; this._ad = 1; } else A.new = false; this._bt = b.t;   // a fresh attack OR the next wind-up of a multi-hit one
     if (b.wind >= 1 && !intro && !die) { if (A.act === 0) this._ad = Math.max(0.3, b.dur - b.t); A.act += Math.max(A.dt, 1e-5); } A.ap = clamp(A.act / this._ad, 0, 1); A.ad = this._ad;
     const dx = p.x - b.x, dz = p.z - b.z; A.px = p.x; A.pz = p.z; A.dist = Math.hypot(dx, dz); let l = Math.atan2(dx, dz) - b.rot; l = Math.atan2(Math.sin(l), Math.cos(l)); A.look = damp(A.look, clamp(l, -1.1, 1.1), 6, A.dt);
     A.say = intro ? pulse(2.0, 2.12, 3.45, 3.7, G.modeT) : G.say && G.say.who === 'boss' ? 1 : 0; const T = intro ? G.modeT : view.t; A.talk = A.say * (0.3 + 0.7 * Math.pow(Math.abs(Math.sin(T * 8.6 + 0.6)), 0.7) * (0.65 + 0.35 * Math.sin(T * 3.1)));
     for (const e of view.events) if (e.type === 'hit' && e.boss) A.hurt = Math.min(1, A.hurt + (e.crit ? 0.35 : 0.12)); A.hurt = damp(A.hurt, 0, 5, A.dt);
     if (die) this.dieT = this.dieT < 0 ? 0 : G.mode === 'bossDie' ? G.modeT : this.dieT + view.dt; else this.dieT = -1;
-    this.S.uFlash.value = Math.min(0.32, b.flash * 0.3) * (die ? 0 : 1);
-    const g = this.group; g.visible = true; g.position.set(b.x, 0, b.z); g.rotation.set(0, b.rot, 0); g.scale.setScalar(1); return A;
+    this._ft += A.dt; if (b.flash > 0.9 && this._ft > 0.45) { this._ft = 0; this._fl = 1; } this._fl = damp(this._fl, 0, 15, A.dt); this.S.uFlash.value = die ? 0 : 0.26 * this._fl;   // under a full build b.flash never drops: pop, then cool down, so the boss keeps its colours
+    const g = this.group; g.visible = true; g.position.set(b.x, this.oy = b.y - (b.y0 ?? BOSSES[b.id].y), b.z); g.rotation.set(0, b.rot, 0); g.scale.setScalar(1); return A;
   }
   /** call after posing groups that limbs hang off */
   sync() { this.group.updateMatrixWorld(true); this.inv.copy(this.group.matrixWorld).invert(); }
   end(view, b, cy) {
-    const A = this.A, d = this.dieT, bt = this.o.breakAt ?? 1.25, S = this.S;
+    const A = this.A, d = this.dieT, bt = this.bt, S = this.S; cy += this.oy;
     this.crack = damp(this.crack, d >= 0 ? 0.55 + 0.6 * clamp(d / bt, 0, 1) : b.phase === 2 ? 0.56 : b.phase === 1 ? 0.3 : 0, d >= 0 ? 6 : 3, view.dt); S.uCrack.value = this.crack < 0.01 ? 0 : this.crack;
     if (d >= 0) { const k = Math.min(1, d / bt), q = view.t * 60, sh = d < bt ? k * k * this.o.h * 0.022 : 0; this.group.position.x += Math.sin(q * 1.7) * sh; this.group.position.z += Math.cos(q * 2.3) * sh; this.group.rotation.z += Math.sin(q * 1.1) * k * 0.03; }
     if (d >= bt) { if (S.uBreakT.value <= 0) for (const m of this.mats) { m._side ??= m.side; m.side = THREE.DoubleSide; } S.uBreakT.value = d - bt + 0.001; S.uBreakO.value.set(b.x, cy - this.o.h * 0.12, b.z); } else S.uBreakT.value = 0;
-    if (d >= bt + 2.25) this.group.visible = false;
-    this.beams.visible = d > 0.12 && d < bt + 0.7; if (this.beams.visible) { this.beams.position.set(b.x, cy, b.z); this.beams.rotation.set(d * 0.35, d * 0.9, 0); const k = d < bt ? d / bt : 1; this.beams.scale.setScalar(this.o.h * (1.15 + (d > bt ? (d - bt) * 2 : 0))); this.beams.material.uniforms.k.value = k * 1.25; this.beams.material.uniforms.f.value = d < bt ? 0.5 + 0.5 * k : Math.max(0, 1 - (d - bt) / 0.7); }
-    const cf = d - bt; this.core.visible = d > 0.3 && cf < 0.75; if (this.core.visible) { this.core.position.set(b.x, cy, b.z); this.core.scale.setScalar(cf < 0 ? this.o.h * (0.02 + 0.13 * Math.pow(d / bt, 3)) : this.o.h * (0.18 + 0.6 * (1 - Math.exp(-cf * 7)))); this.core.material.uniforms.f.value = cf < 0 ? 1 : Math.pow(1 - cf / 0.75, 2) * 1.2; }
+    if (d >= 0) this.group.scale.setScalar(1 - 0.2 * smooth(bt - 0.42, bt, d) * (d < bt ? 1 : 0)); if (d >= bt + 1.4) this.group.visible = false;   // the vfx implosion runs over the same 0.42 s
+    // light leaking out of the cracks; the vfx layer owns the big rays, the implosion and the bang, so this stays thin and gets out of the way
+    this.beams.visible = d > 0.12 && d < bt - 0.35; if (this.beams.visible) { this.beams.position.set(b.x, cy, b.z); this.beams.rotation.set(d * 0.35, d * 0.9, 0); this.beams.scale.setScalar(this.o.h * 1.05); this.beams.material.uniforms.k.value = Math.min(1, d); this.beams.material.uniforms.f.value = 0.3 * smooth(0.12, 0.5, d) * (1 - smooth(bt - 0.75, bt - 0.35, d)); }
     for (const s of this.sheds) {
       if (s.t < 0) { if (b.phase >= s.phase && d < 0) { if (A.first) { s.t = 9; s.g.visible = false; continue; } s.t = 0; s.g.updateWorldMatrix(true, false); this.ctx.scene.attach(s.g); s.vel = s.v.clone().applyAxisAngle(_n.set(0, 1, 0), b.rot); } else { s.g.visible = true; continue; } }
       if (s.t < 2.2) { s.t += A.dt; s.vel.y -= 26 * A.dt; s.g.position.addScaledVector(s.vel, A.dt); if (s.g.position.y < 0.4 && s.vel.y < 0) { s.vel.y *= -0.45; s.vel.x *= 0.7; s.vel.z *= 0.7; } s.g.rotation.x += A.dt * 5; s.g.rotation.z += A.dt * 3.7; s.g.visible = true; const q = 1 - smooth(1.5, 2.2, s.t); s.g.scale.setScalar(Math.max(0.001, q)); } else s.g.visible = false;
