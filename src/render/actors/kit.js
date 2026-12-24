@@ -148,10 +148,11 @@ export function herdMats(o = {}) {
 }
 /** boned (single skinned object) materials. uB: 3 vec4 rows per bone, uBC: rgb tint + a extra glow per bone */
 export function rigMats(nb, uni) {
-  const head = `uniform vec4 uB[${nb * 3}]; uniform vec4 uBC[${nb}]; attribute vec3 bone; mat4 bm(int i){ i *= 3; vec4 a = uB[i], b = uB[i+1], c = uB[i+2]; return mat4(a.x,b.x,c.x,0., a.y,b.y,c.y,0., a.z,b.z,c.z,0., a.w,b.w,c.w,1.); }`;
+  const head = `uniform float uPull; uniform vec4 uB[${nb * 3}]; uniform vec4 uBC[${nb}]; attribute vec3 bone; mat4 bm(int i){ i *= 3; vec4 a = uB[i], b = uB[i+1], c = uB[i+2]; return mat4(a.x,b.x,c.x,0., a.y,b.y,c.y,0., a.z,b.z,c.z,0., a.w,b.w,c.w,1.); }`;
   const M = 'mat4 m = bone.z <= 0. ? bm(int(bone.x + .5)) : bone.z >= 1. ? bm(int(bone.y + .5)) : bm(int(bone.x + .5)) * (1. - bone.z) + bm(int(bone.y + .5)) * bone.z;';
   const pv = (m, line) => { let s = must(must(m.vertexShader, 'uniform float uTime;', 'uniform float uTime; ' + head), 'mat4 m = modelMatrix;', M);
     if (line) { s = must(THK(s), 'uThick * clamp', 'uThick * thk * min(1., length(m[0].xyz) * 2.5) * clamp'); } else { s = must(s, 'vCol = color;', 'vCol = color * uBC[int(bone.x + .5)].rgb;'); s = must(s, 'vGlow = glow;', 'vGlow = glow + uBC[int(bone.x + .5)].a;'); }
+    s = must(s, 'gl_Position = projectionMatrix * viewMatrix * w;', 'vec4 vp = viewMatrix * w; gl_Position = projectionMatrix * vp; vec4 nr = projectionMatrix * (vp + vec4(0., 0., uPull, 0.)); gl_Position.z = nr.z / nr.w * gl_Position.w;');   // uPull: win depth fights by this many units
     m.vertexShader = s; Object.assign(m.uniforms, uni); return m; };
   return { solid: pv(toon({ vertexColors: true, glow: true }), false), line: pv(ink(), true), head, M };
 }
